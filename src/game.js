@@ -1136,38 +1136,16 @@ orbitGalaxy: g0.id,
 }
 }
 
-// Молодые планетные системы вокруг нескольких звёзд.
+// Планетные системы вокруг нескольких звёзд: 3–5 планет на кольцевых орбитах.
+// Самая дальняя планета системы с вероятностью 30% может оказаться выброшенной
+// за пределы галактики (всего 1–2 дальние планеты на галактику).
 if (matter === 'ordinary' && primaryStars.length) {
 const candidates = primaryStars.filter(b => b.mass < 5.5);
 const systems = Math.min(4, candidates.length);
 for (let s = 0; s < systems; s++) {
 const idx = Math.floor(rng() * candidates.length);
 const star = candidates.splice(idx, 1)[0];
-const count = 1 + (rng() < 0.55 ? 1 : 0);
-for (let j = 0; j < count; j++) {
-const dist = star.radius + 10 + rng() * 11 + j * 10;
-const ang = rng() * TAU;
-const px = star.x + Math.cos(ang) * dist;
-const py = star.y + Math.sin(ang) * dist;
-const lv = orbitVelocityAround(u, px, py, star.x, star.y, star.mass);
-u.bodies.push({
-id: newBodyId(),
-kind: 'planet',
-matter: 'ordinary',
-x: px, y: py,
-vx: star.vx + lv.vx, vy: star.vy + lv.vy,
-mass: 0.00035 + rng() * 0.00125,
-radius: 2.6 + rng() * 2.5,
-age: 0, life: 0,
-phase: rng() * TAU,
-alpha: 1,
-core: false,
-fixed: false,
-orbitGalaxy: g0.id,
-palette: Math.floor(rng() * 6),
-aroundStar: star.id,
-});
-}
+buildPlanetSystem(u, g0, star, rng);
 }
 }
 
@@ -1232,6 +1210,82 @@ g: g0.id,
 }
 
 u.selectedId = null;
+}
+
+// Планетные системы: звезда получает набор кольцевых орбит (как в Солнечной системе).
+// Ближние и средние планеты крутятся вокруг звезды, а самая дальняя с вероятностью 30%
+// может быть выброшена за пределы галактики и улететь по прямой в межгалактическое пространство.
+const PLANET_ORBIT_SLOTS = [26, 42, 62, 86, 114];
+const FAR_PLANET_ESCAPE_CHANCE = 0.3;
+
+// Учитывает уже выброшенные планеты: в галактике не больше трёх «выброшенных»
+// дальних планет, иначе галактика теряла бы слишком много систем.
+function ejectedInGalaxy(u, gx) {
+let n = 0;
+for (const b of u.bodies) if (b.ejected && b.orbitGalaxy === gx) n++;
+return n;
+}
+
+function buildPlanetSystem(u, g, star, rng) {
+const gx = g.x || 0, gy = g.y || 0;
+const gvx = g.vx || 0, gvy = g.vy || 0;
+const planetCount = 3 + Math.floor(rng() * 3);
+const basePhase = rng() * TAU;
+const dir = rng() < 0.5 ? 1 : -1;
+let farthest = null;
+let farthestR = 0;
+for (let j = 0; j < planetCount; j++) {
+const r = star.radius + PLANET_ORBIT_SLOTS[Math.min(PLANET_ORBIT_SLOTS.length - 1, j)] + rng() * 6;
+const ang = basePhase + j * 1.7 + rng() * 0.9;
+const ux = Math.cos(ang), uy = Math.sin(ang);
+const px = star.x + ux * r;
+const py = star.y + uy * r;
+const omega = Math.sqrt(G_CORE * u.gravity * Math.max(0.05, star.mass) / (r * r * r)) * dir;
+const b = {
+id: newBodyId(),
+kind: (j === 0 && rng() < 0.25) ? 'dwarfPlanet' : 'planet',
+matter: 'ordinary',
+x: px, y: py,
+vx: star.vx - uy * r * omega,
+vy: star.vy + ux * r * omega,
+mass: 0.00035 + rng() * 0.00125,
+radius: 2.5 + rng() * 2.6,
+age: rng() * 1.2,
+life: 0,
+phase: rng() * TAU,
+alpha: 1,
+core: false,
+fixed: false,
+orbitGalaxy: g.id,
+palette: Math.floor(rng() * 6),
+aroundStar: star.id,
+orbitR: r,
+orbitPhase: ang,
+orbitDir: dir,
+};
+u.bodies.push(b);
+if (r > farthestR) { farthestR = r; farthest = b; }
+}
+if (!farthest) return;
+// Самая дальняя планета с вероятностью 30% выбрасывается из системы и галактики
+// (но не больше трёх выброшенных планет на галактику).
+if (rng() < FAR_PLANET_ESCAPE_CHANCE && ejectedInGalaxy(u, g.id) < 3) {
+const dx = farthest.x - gx, dy = farthest.y - gy;
+const d2 = dx * dx + dy * dy;
+const d = Math.sqrt(d2);
+if (d > 70) {
+const circ = Math.sqrt(G_CORE * u.gravity * galaxyMass(g) * d2 / Math.pow(d2 + SOFT2, 1.5));
+const vEsc = circ * 1.45;
+const ang = Math.atan2(dy, dx) + (rng() - 0.5) * 0.6;
+farthest.vx = gvx + Math.cos(ang) * vEsc;
+farthest.vy = gvy + Math.sin(ang) * vEsc;
+delete farthest.aroundStar;
+delete farthest.orbitR;
+delete farthest.orbitPhase;
+delete farthest.orbitDir;
+farthest.ejected = true;
+}
+}
 }
 
 function createNewUniverse(config) {
@@ -1481,31 +1535,7 @@ const systems = Math.min(4, candidates.length);
 for (let s = 0; s < systems; s++) {
 const idx = Math.floor(rng() * candidates.length);
 const star = candidates.splice(idx, 1)[0];
-const count = 1 + (rng() < 0.55 ? 1 : 0);
-for (let j = 0; j < count; j++) {
-const dist = star.radius + 10 + rng() * 11 + j * 10;
-const ang = rng() * TAU;
-const px = star.x + Math.cos(ang) * dist;
-const py = star.y + Math.sin(ang) * dist;
-const lv = orbitVelocityAround(u, px, py, star.x, star.y, star.mass);
-u.bodies.push({
-id: newBodyId(),
-kind: 'planet',
-matter: 'ordinary',
-x: px, y: py,
-vx: star.vx + lv.vx, vy: star.vy + lv.vy,
-mass: 0.00035 + rng() * 0.00125,
-radius: 2.6 + rng() * 2.5,
-age: 0, life: 0,
-phase: rng() * TAU,
-alpha: 1,
-core: false,
-fixed: false,
-orbitGalaxy: gx,
-palette: Math.floor(rng() * 6),
-aroundStar: star.id,
-});
-}
+buildPlanetSystem(u, g, star, rng);
 }
 }
 
@@ -1643,7 +1673,6 @@ acc[j].ax -= dx * mu * ma * inv;
 acc[j].ay -= dy * mu * ma * inv;
 }
 }
-let maxSpeed = 0;
 for (let i = 1; i < n; i++) {
 const g = gs[i];
 const oldVx = g.vx || 0, oldVy = g.vy || 0;
@@ -1658,8 +1687,9 @@ g.x += dx; g.y += dy;
 let moved = false;
 for (const b of u.bodies) {
 if (!b || b.dead) continue;
+const attached = (b.id === g.coreId) || b.orbitGalaxy === g.id;
+if (!attached) continue;
 if (b.id === g.coreId) { b.x = g.x; b.y = g.y; b.vx = vx; b.vy = vy; moved = true; continue; }
-if (b.orbitGalaxy !== g.id) continue;
 b.x += dx; b.y += dy;
 b.vx += dvx; b.vy += dvy;
 moved = true;
@@ -1671,7 +1701,6 @@ d.x += dx; d.y += dy;
 d.vx += dvx; d.vy += dvy;
 }
 }
-maxSpeed = Math.max(maxSpeed, sp);
 }
 syncGalaxyPointers(u);
 }
@@ -1768,10 +1797,57 @@ const mu = G_CORE * u.gravity;
 if (h > 0.004) {
 const hh = h * 0.5;
 stepBodiesPass(u, hh);
+stepSatellitesPass(u, hh);
 stepBodiesPass(u, hh);
+stepSatellitesPass(u, hh);
 return;
 }
 stepBodiesPass(u, h);
+stepSatellitesPass(u, h);
+}
+
+// Планеты, спутники и захваченные чёрной дырой тела движутся по круговым орбитам
+// вокруг своего хозяина (звезды или чёрной дыры). Позиция и скорость пересчитываются
+// от текущего положения хозяина, поэтому галактика летит вместе со всеми своими планетами.
+function stepSatellitesPass(u, h) {
+let byId = null;
+for (let i = 0; i < u.bodies.length; i++) {
+const b = u.bodies[i];
+if (b.dead || b.fixed || b.core || b.held) continue;
+if (!b.aroundStar && !b.orbitHole) continue;
+if (!byId) {
+byId = new Map();
+for (const o of u.bodies) if (!o.dead) byId.set(o.id, o);
+}
+let host = null;
+if (b.aroundStar) host = byId.get(b.aroundStar) || null;
+if (!host && b.orbitHole) host = byId.get(b.orbitHole) || null;
+if (!host) {
+delete b.aroundStar;
+delete b.orbitHole;
+delete b.orbitR;
+delete b.orbitPhase;
+delete b.orbitDir;
+continue;
+}
+if (!isFiniteNum(b.orbitR) || !isFiniteNum(b.orbitPhase)) {
+// Старые планеты без параметров орбиты — сажаем на круговую орбиту по текущему положению.
+const dx = b.x - host.x, dy = b.y - host.y;
+b.orbitR = Math.max((host.radius || 8) + (b.radius || 3) + 6, Math.hypot(dx, dy) || 30);
+b.orbitPhase = Math.atan2(dy, dx);
+b.orbitDir = 1;
+}
+const r = b.orbitR;
+if (!(r > 0.01)) continue;
+const dir = b.orbitDir || 1;
+const omega = Math.sqrt(G_CORE * u.gravity * Math.max(0.01, host.mass) / (r * r * r)) * dir;
+b.orbitPhase += omega * h;
+const ux = Math.cos(b.orbitPhase), uy = Math.sin(b.orbitPhase);
+b.x = host.x + ux * r;
+b.y = host.y + uy * r;
+b.vx = host.vx - uy * r * omega;
+b.vy = host.vy + ux * r * omega;
+}
 }
 
 function stepBodiesPass(u, h) {
@@ -1788,6 +1864,7 @@ for (let i = 0; i < n; i++) {
 const b = bodies[i];
 if (b.dead) continue;
 if (b.fixed || b.core || b.held) continue;
+if (b.aroundStar || b.orbitHole) continue;
 let ax = 0, ay = 0;
 
 // Невидимое тёмное гало каждой галактики — гладкий потенциал, удерживающий её диск.
@@ -1822,6 +1899,7 @@ ays[i] = ay;
 for (let i = 0; i < n; i++) {
 const b = bodies[i];
 if (b.dead || b.fixed || b.core || b.held) continue;
+if (b.aroundStar || b.orbitHole) continue;
 b.vx += axs[i] * h;
 b.vy += ays[i] * h;
 b.x += b.vx * h;
@@ -2215,7 +2293,8 @@ for (const core of cores) {
 const cr = core.radius;
 const dx = b.x - core.x;
 const dy = b.y - core.y;
-const rr = cr + Math.min(b.radius, 8) * 0.18;
+// Ядро засасывает всё, что оказывается вплотную к горизонту событий.
+const rr = cr + Math.min(b.radius, 10) * 0.45;
 if (dx * dx + dy * dy > rr * rr) continue;
 
 const gal = galaxyOfBody(u, core);
@@ -2225,8 +2304,14 @@ const isHole = b.kind === 'blackHole' || b.kind === 'quasar';
 b.dead = true;
 core.mass += b.mass * (isHole ? 0.9 : 0.22);
 const grow = 1 + Math.min(0.5, Math.max(0, core.mass / Math.max(1, baseCore) - 1) * 0.06);
-core.radius = Math.max(baseRadius, baseRadius * grow);
+core.radius = Math.max(baseRadius * grow, isHole ? Math.min(baseRadius * 1.8, core.radius + Math.max(2, b.radius * 0.35)) : 0, baseRadius);
 if (gal) gal.coreRadius = core.radius;
+// Планеты и спутники поглощённого тела переходят на орбиту вокруг ядра.
+for (const o of u.bodies) {
+if (o.dead || o === b) continue;
+if (o.aroundStar === b.id) o.aroundStar = core.id;
+if (o.orbitHole === b.id) o.orbitHole = core.id;
+}
 addRing(u, core.x, core.y, Math.min(60, cr * 2.6), '#ffc07a', 1.0, 2.2);
 if (isHole) {
 addFlash(u, core.x, core.y, cr * 5, '#ffd6a0', 0.6);
@@ -2234,9 +2319,102 @@ addRing(u, core.x, core.y, core.radius * 3.2, '#ffe0b0', 1.3, 3);
 addEvent(u, 'Чёрная дыра слилась с ядром галактики — ядро стало больше', 'violet');
 } else if (b.mass >= 0.05) {
 addFlash(u, core.x, core.y, cr * 4.2, '#ffb26c', 0.5);
-addEvent(u, `Ядро поглотило: ${KINDS[b.kind].label.toLowerCase()}`, 'amber');
+addEvent(u, `Ядро засосало: ${KINDS[b.kind].label.toLowerCase()}`, 'amber');
 }
 break;
+}
+}
+}
+
+// Радиус горизонта событий чёрной дыры (не ядра галактики), внутри которого тело засасывается.
+function holeAbsorbRadius(hole) {
+return hole.radius * 1.35;
+}
+
+// Радиус, в пределах которого чёрная дыра захватывает пролетающие тела на орбиту.
+function holeCaptureRadius(hole) {
+return hole.radius * 4.6 + 8;
+}
+
+// Чёрная дыра засасывает всё, что оказалось вплотную к её горизонту событий.
+function handleHoleAbsorption(u) {
+for (const hole of u.bodies) {
+if (hole.dead || hole.core || hole.compact) continue;
+const hk = KINDS[hole.kind];
+if (!hk || hk.type !== 'hole') continue;
+const absR = holeAbsorbRadius(hole);
+const absR2 = absR * absR;
+for (const b of u.bodies) {
+if (b === hole || b.dead || b.fixed || b.core || b.held) continue;
+const bc = KINDS[b.kind];
+if (!bc || bc.type === 'cloud' || bc.type === 'hole') continue;
+const dx = b.x - hole.x;
+const dy = b.y - hole.y;
+if (dx * dx + dy * dy > absR2) continue;
+absorbByHole(u, hole, b);
+}
+}
+}
+
+function absorbByHole(u, hole, b) {
+const cfg = KINDS[b.kind];
+b.dead = true;
+hole.mass += b.mass;
+hole.radius = clamp(Math.cbrt(hole.mass) * 4.4, hole.radius, 46);
+addRing(u, hole.x, hole.y, hole.radius * 2.6, '#ffcf8a', 0.9, 2.4);
+addFlash(u, hole.x, hole.y, hole.radius * 3.6, '#ffc27a', 0.45);
+if (b.mass >= 0.05 && cfg) {
+addEvent(u, `Чёрная дыра засосала: ${cfg.label.toLowerCase()}`, 'violet');
+}
+}
+
+// Тела, проходящие на некотором расстоянии от чёрной дыры, не разлетаются в стороны,
+// а захватываются на круговую орбиту вокруг неё и крутятся только вокруг чёрной дыры.
+function handleHoleCapture(u) {
+for (const hole of u.bodies) {
+if (hole.dead || hole.core || hole.compact) continue;
+const hk = KINDS[hole.kind];
+if (!hk || hk.type !== 'hole') continue;
+const absR = holeAbsorbRadius(hole);
+const capR = holeCaptureRadius(hole);
+const capR2 = capR * capR;
+const abs2 = absR * absR;
+const muH = G_CORE * u.gravity * Math.max(0.01, hole.mass);
+for (const b of u.bodies) {
+if (b === hole || b.dead || b.fixed || b.core || b.held) continue;
+if (b.aroundStar || b.orbitHole) continue;
+const bc = KINDS[b.kind];
+if (!bc || bc.type === 'cloud' || bc.type === 'hole') continue;
+const rx = b.x - hole.x, ry = b.y - hole.y;
+const r2 = rx * rx + ry * ry;
+if (r2 > capR2) continue;
+if (r2 <= abs2) continue; // уже внутри горизонта — засосёт handleHoleAbsorption
+const r = Math.sqrt(r2) || 0.001;
+const vx = b.vx - hole.vx, vy = b.vy - hole.vy;
+// Оценка перицентра по энергии и моменту импульса: если траектория падает
+// точно в горизонт — тело засосётся, иначе сажаем его на круговую орбиту.
+const hAng = rx * vy - ry * vx;
+const hh = hAng * hAng;
+const energy = 0.5 * (vx * vx + vy * vy) - muH / Math.max(r, 1);
+const e2 = 1 + 2 * energy * hh / (muH * muH);
+let rp;
+if (e2 >= 0) {
+rp = hh / muH / (1 + Math.sqrt(e2));
+} else {
+const aOrb = -muH / (2 * energy);
+rp = aOrb * (1 - Math.sqrt(Math.max(0, e2)));
+}
+if (energy < 0 && rp <= absR * 1.02) continue;
+const rOrb = Math.max(absR * 1.7, Math.min(r, capR));
+b.orbitHole = hole.id;
+b.orbitR = rOrb;
+b.orbitPhase = Math.atan2(ry, rx);
+b.orbitDir = hAng >= 0 ? 1 : -1;
+delete b.aroundStar;
+delete b.orbitPhase0;
+delete b.ejected;
+addRing(u, hole.x, hole.y, hole.radius * 3.2, '#ffcf8a', 0.9, 2);
+addEvent(u, `Чёрная дыра захватила: ${bc.label.toLowerCase()}`, 'violet');
 }
 }
 }
@@ -2295,6 +2473,12 @@ heavy.age = 0;
 heavy.life = 0;
 delete heavy._kicked;
 light.dead = true;
+// Всё, что крутилось вокруг меньшей дыры, переходит на орбиту большей.
+for (const o of u.bodies) {
+if (o.dead) continue;
+if (o.orbitHole === light.id) o.orbitHole = heavy.id;
+if (o.aroundStar === light.id) o.aroundStar = heavy.id;
+}
 addRing(u, nx, ny, heavy.radius * 2.5, '#ffd08a', 1.2, 3.2);
 addFlash(u, nx, ny, heavy.radius * 4.6, '#ffc27a', 0.6);
 addSparks(u, nx, ny, heavy.radius * 2.4, '#ffe0b0', 7);
@@ -2326,19 +2510,8 @@ hole.vy -= (j / hole.mass) * ny;
 }
 continue;
 }
-// Чёрная дыра отбрасывает попавшие в неё тела мощным гравитационным ударом.
-const hx = victim.x - hole.x;
-const hy = victim.y - hole.y;
-const hd = Math.hypot(hx, hy) || 1;
-const kick = 16 + 14 / (hole.radius * 0.1);
-victim.vx = hole.vx + (hx / hd) * kick;
-victim.vy = hole.vy + (hy / hd) * kick;
-hole.mass += victim.mass * 0.04;
-addRing(u, hole.x, hole.y, Math.min(46, hole.radius * 2.4), '#ffbe7d', 0.85, 2.2);
-if (!victim._kicked && victim.mass >= 1) {
-victim._kicked = 1;
-addEvent(u, 'Чёрная дыра отбросила звезду', 'amber');
-}
+// Обычная чёрная дыра не отбрасывает тела: вплотную засасывает (handleHoleAbsorption),
+// чуть дальше — захватывает на орбиту (handleHoleCapture).
 continue;
 }
 
@@ -2409,7 +2582,9 @@ if (r2 <= limit2) continue;
 if (b.x * b.vx + b.y * b.vy <= 0) continue;
 b._outFlag = 1;
 const cfg = KINDS[b.kind];
-if (cfg && b.mass >= 0.05 && cfg.type !== 'cloud') {
+if (b.ejected) {
+addEvent(u, 'Крайняя планета выброшена из системы и покидает галактику', 'cyan');
+} else if (cfg && b.mass >= 0.05 && cfg.type !== 'cloud') {
 addEvent(u, `Тело покинуло галактику и летит дальше: ${cfg.label.toLowerCase()}`, 'cyan');
 }
 }
@@ -2424,6 +2599,8 @@ stepPlantLife(u, h);
 stepDustFormation(u, h);
 handleAntimatterContacts(u);
 handleCoreAccretion(u);
+handleHoleAbsorption(u);
+handleHoleCapture(u);
 handleCollisions(u);
 noteEscapes(u);
 compact(u.bodies);
@@ -2433,7 +2610,8 @@ const keep = [];
 const rest = [];
 for (let i = 0; i < u.bodies.length; i++) {
 const b = u.bodies[i];
-if (b.core || b.fixed) keep.push(b);
+// Ядра, планеты систем и спутники чёрных дыр не выкидываются при чистке.
+if (b.core || b.fixed || b.aroundStar || b.orbitHole) keep.push(b);
 else rest.push(b);
 }
 rest.sort((p, q) => q.mass - p.mass);
@@ -2559,6 +2737,27 @@ py = core.y + Math.sin(ang) * safeD;
 return { x: px, y: py };
 }
 
+// Ближайшая звезда (объект), вокруг которой orbiting-тело летит как спутник/планета.
+function nearestStarTo(u, b) {
+let best = null, bestD = Infinity;
+for (const s of u.bodies) {
+if (s === b || s.dead) continue;
+const cfg = KINDS[s.kind];
+if (!cfg || cfg.type !== 'star') continue;
+if (s.matter !== 'ordinary') continue;
+if (s.kind === 'whiteDwarf' || s.kind === 'neutronStar' || s.kind === 'pulsar') continue;
+const d = Math.hypot(s.x - b.x, s.y - b.y);
+if (d < bestD) { bestD = d; best = s; }
+}
+return { star: best, dist: bestD };
+}
+
+// Круговая скорость вокруг объекта в точке (x, y); учитывает и скорость самого объекта.
+function orbitVelocityAroundBody(u, o, x, y, extraMass = 0) {
+const lv = orbitVelocityAround(u, x, y, o.x, o.y, o.mass + extraMass);
+return { vx: o.vx + lv.vx, vy: o.vy + lv.vy };
+}
+
 // Круговая скорость вокруг галактики, в которой находится точка (или вокруг её спутника).
 function orbitVelocityAt(u, x, y) {
 const host = hostCoreAt(u, x, y);
@@ -2577,6 +2776,30 @@ const g = galaxyOfPoint(u, x, y) || (u.galaxies && u.galaxies[0]);
 if (!g) return { vx: 0, vy: 0 };
 const ov = orbitVelocityInGalaxy(u, g, x - g.x, y - g.y);
 return { vx: ov.vx + (g.vx || 0), vy: ov.vy + (g.vy || 0) };
+}
+
+// Задать телу устойчивую орбиту вокруг ближайшей звезды, если оно находится рядом с ней.
+function attachToStarIfNear(u, b, hc) {
+if (!hc) return false;
+const star = (hc.core || hc.secondaryCore) ? null : hc;
+if (!star) return false;
+const st = nearestStarTo(u, b);
+if (st.star && Math.hypot(st.star.x - b.x, st.star.y - b.y) < 120) {
+const dx = b.x - st.star.x, dy = b.y - st.star.y;
+const r2 = dx * dx + dy * dy;
+const r = Math.sqrt(r2);
+if (r < 1) return false;
+const speed = Math.sqrt(G_CORE * u.gravity * st.star.mass * r2 / Math.pow(r2 + SOFT2, 1.5));
+const sign = (dx * b.vy - dy * b.vx) >= 0 ? 1 : -1;
+b.vx = st.star.vx + (-dy / r) * speed * sign;
+b.vy = st.star.vy + (dx / r) * speed * sign;
+b.aroundStar = st.star.id;
+b.orbitR = r;
+b.orbitPhase = Math.atan2(dy, dx);
+b.orbitDir = sign;
+return true;
+}
+return false;
 }
 
 function spawnUserBody(u, kind, x, y, velocity) {
@@ -2619,13 +2842,22 @@ body.palette = Math.floor(u.rng() * 3);
 if (velocity) {
 body.vx = velocity.vx;
 body.vy = velocity.vy;
+} else if (cfg.type === 'planet' || cfg.type === 'small') {
+// Планета/спутник/комета рядом со звездой — на круговую орбиту вокруг неё.
+const nearStar = nearestStarTo(u, body);
+if (nearStar.star && nearStar.dist < 120) {
+attachToStarIfNear(u, body, nearStar.star);
+} else {
+const ov = orbitVelocityAt(u, sx, sy);
+body.vx = ov.vx;
+body.vy = ov.vy;
+}
 } else {
 const ov = orbitVelocityAt(u, sx, sy);
 body.vx = ov.vx;
 body.vy = ov.vy;
 const hc = hostCoreAt(u, sx, sy);
 if (hc && hc.secondaryCore) body.secondary = true;
-if (hc && !hc.core) body.aroundStar = hc.id;
 }
 u.bodies.push(body);
 addRing(u, sx, sy, cfg.radius * 3.1 + 12, cfg.c1, 0.85, 2.4);
@@ -2635,20 +2867,35 @@ return body;
 }
 
 // После переноса тела в режиме перемещения: оно получает устойчивую орбитальную
-// скорость вокруг ближайшего массивного соседа (звезды или ядра галактики).
+// скорость вокруг ближайшего массивного соседа (звезды, чёрной дыры или ядра галактики).
 function settleMovedBody(u, b) {
 if (!u || !b) return;
 delete b.held;
 delete b._outFlag;
 const cfg = KINDS[b.kind];
 if (!cfg) return;
-if (cfg.type === 'planet' && b.aroundStar) {
-const star = u.bodies.find(s => s.id === b.aroundStar && !s.dead);
-if (star) {
-const lv = orbitVelocityAround(u, b.x, b.y, star.x, star.y, star.mass);
-b.vx = star.vx + lv.vx;
-b.vy = star.vy + lv.vy;
+b.aroundStar = undefined;
+b.orbitR = undefined;
+b.orbitPhase = undefined;
+b.orbitDir = undefined;
+delete b.orbitHole;
+if (cfg.type === 'planet' || cfg.type === 'small') {
+const st = nearestStarTo(u, b);
+if (st.star && st.dist < 90 + st.star.radius) {
+const r = st.dist;
+if (r > 0.5) {
+const speed = Math.sqrt(G_CORE * u.gravity * st.star.mass / r);
+const dx = b.x - st.star.x, dy = b.y - st.star.y;
+const sign = (dx * b.vy - dy * b.vx) >= 0 ? 1 : -1;
+b.vx = st.star.vx + (-dy / r) * speed * sign;
+b.vy = st.star.vy + (dx / r) * speed * sign;
+b.aroundStar = st.star.id;
+b.orbitR = r;
+b.orbitPhase = Math.atan2(dy, dx);
+b.orbitDir = sign;
+b.orbitGalaxy = b.orbitGalaxy || (galaxyOfBody(u, st.star) || {}).id;
 return;
+}
 }
 }
 let host = null, best = Infinity;
@@ -2661,7 +2908,6 @@ if (host && best < 90 + host.radius) {
 const rel = orbitVelocityAround(u, b.x - host.x, b.y - host.y, 0, 0, host.mass);
 b.vx = host.vx + rel.vx;
 b.vy = host.vy + rel.vy;
-if (KINDS[host.kind] && KINDS[host.kind].type === 'star') b.aroundStar = host.id;
 if (host.core) b.orbitGalaxy = (galaxyOfBody(u, host) || {}).id || b.orbitGalaxy;
 } else {
 const ov = orbitVelocityAt(u, b.x, b.y);
