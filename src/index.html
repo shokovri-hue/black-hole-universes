@@ -90,9 +90,14 @@
 
     <aside class="uni-left glass" aria-label="Создание небесных тел">
       <div class="mode-row" role="group" aria-label="Инструмент">
-        <button id="toolSelect" class="mode-btn active" type="button" aria-pressed="true">Осмотр</button>
-        <button id="toolCreate" class="mode-btn" type="button" aria-pressed="false">Создание</button>
+        <button id="toolSelect" class="mode-btn active" type="button" aria-pressed="true" title="Осмотр и выбор объектов (Z)">Осмотр</button>
+        <button id="toolOrbit" class="mode-btn" type="button" aria-pressed="false" title="Задать телу импульс — направление и скорость полёта (R)">Импульс</button>
+        <button id="toolCreate" class="mode-btn" type="button" aria-pressed="false" title="Создание небесных тел (C)">Создание</button>
+        <button id="toolMove" class="mode-btn" type="button" aria-pressed="false" title="Перемещение небесных тел по карте (M)">Двигать</button>
+        <button id="toolLife" class="mode-btn" type="button" aria-pressed="false" title="Жизнь на планетах (L)">Жизнь</button>
       </div>
+
+      <div id="speciesRow" class="species-row hidden" role="group" aria-label="Вид живности"></div>
 
       <div class="section-head">
         <span class="eyebrow">Материя</span>
@@ -127,7 +132,7 @@
       <span id="zoomVal">100%</span>
       <button id="zoomIn" type="button" aria-label="Увеличить масштаб">+</button>
       <span class="zoom-sep" aria-hidden="true"></span>
-      <button id="zoomFit" class="fit-btn" type="button" title="Показать галактику целиком">Весь мир</button>
+      <button id="zoomFit" class="fit-btn" type="button" title="Показать все галактики целиком">Весь мир</button>
     </div>
 
     <aside class="inspector glass" id="inspector" aria-live="polite" aria-label="Сведения об объекте"></aside>

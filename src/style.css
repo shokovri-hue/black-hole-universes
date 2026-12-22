@@ -599,23 +599,197 @@ textarea:focus-visible {
 
 .mode-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
   padding: 4px;
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.04);
 }
 
 .mode-btn {
-  height: 33px;
+  height: 31px;
+  padding: 0 2px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
   transition: background 160ms ease, color 160ms ease;
+}
+
+.mode-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.species-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid rgba(143, 227, 122, 0.22);
+  border-radius: 12px;
+  background: rgba(120, 220, 130, 0.05);
+}
+
+.species-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #b9c7dc;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: left;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.species-btn:hover {
+  border-color: var(--line);
+  color: #fff;
+}
+
+.species-btn.active {
+  border-color: rgba(143, 227, 122, 0.6);
+  background: rgba(143, 227, 122, 0.12);
+  color: #f1ffe9;
+}
+
+.species-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.species-dot {
+  flex: 0 0 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+/* Панель жизни планеты в инспекторе */
+.insp-life {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(156, 208, 255, 0.12);
+}
+
+.life-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.life-hab {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.life-hab.good { color: #8fe37a; }
+.life-hab.ok { color: #ffd36e; }
+.life-hab.bad { color: #ff9fae; }
+
+.life-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.life-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 46px 18px;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--soft);
+}
+
+.life-row.is-declining {
+  opacity: 0.62;
+}
+
+.life-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.life-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.life-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.life-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 400ms ease;
+}
+
+.life-n {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.life-empty {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.life-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.life-add {
+  padding: 4px 7px;
+  border: 1px solid rgba(156, 208, 255, 0.2);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #c8d8ec;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.life-add:hover {
+  border-color: rgba(143, 227, 122, 0.55);
+  background: rgba(143, 227, 122, 0.12);
+  color: #f1ffe9;
+}
+
+.life-add:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
 }
 
 .mode-btn:hover {
@@ -753,7 +927,10 @@ textarea:focus-visible {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 32%, var(--g1, #fff), var(--g2, #8edcff) 48%, var(--g3, rgba(5, 8, 20, 0.9)) 100%);
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 34% 32%, var(--g1, #fff), var(--g2, #8edcff) 48%, var(--g3, rgba(5, 8, 20, 0.9)) 100%);
   box-shadow: 0 0 10px var(--gw, rgba(120, 210, 255, 0.45));
 }
 
@@ -1305,10 +1482,20 @@ textarea:focus-visible {
 
 .wizard-bottom {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 16px;
+  grid-template-columns: 0.92fr 0.92fr 1.16fr;
+  gap: 14px;
   align-items: start;
   margin-top: 16px;
+}
+
+@media (max-width: 1020px) {
+  .wizard-bottom {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .wizard-bottom > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .dust-range-row {
