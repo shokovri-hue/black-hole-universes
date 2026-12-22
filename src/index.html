@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="НАЧАЛО — игра-симулятор вселенных: сожмите частицу, войдите в чёрную дыру и создайте собственный космос.">
+  <title>НАЧАЛО — симулятор вселенных</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0.34' stop-color='%23120a22'/%3E%3Cstop offset='0.42' stop-color='%23ffd9a0'/%3E%3Cstop offset='0.68' stop-color='%23ff7b52'/%3E%3Cstop offset='1' stop-color='%237a2c8f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23030208'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="space" aria-label="Космическая сцена"></canvas>
+
+  <div id="menuUI" class="layer menu-layer">
+    <header class="menu-brand">
+      <div class="brand-line">
+        <span class="brand-beacon" aria-hidden="true"></span>
+        <span>Симулятор вселенных</span>
+      </div>
+      <h1>НАЧАЛО</h1>
+      <p class="menu-lead">Сожмите частицу до предела — родится чёрная дыра. Войдите в неё, чтобы запустить собственную вселенную.</p>
+    </header>
+
+    <aside class="menu-how glass info-card" aria-label="Как начать">
+      <div class="eyebrow">Первый запуск</div>
+      <ol class="steps">
+        <li><span class="step-n">01</span><div><b>Сожмите частицу</b><span>Удерживайте кнопку, саму частицу или «Пробел» — или быстро нажимайте на кнопку, пока шкала не дойдёт до 100%.</span></div></li>
+        <li><span class="step-n">02</span><div><b>Нажмите на чёрную дыру</b><span>Она откроет выбор типа галактики, материи и количества пыли.</span></div></li>
+        <li><span class="step-n">03</span><div><b>Создавайте миры</b><span>Наблюдайте, как пыль рождает звёзды, и добавляйте тела из обычной материи, тёмной материи или антиматерии.</span></div></li>
+      </ol>
+    </aside>
+
+    <div class="library-teaser glass">
+      <button id="libraryBtnMenu" class="library-open" type="button">
+        <span class="lib-label">Мои вселенные</span>
+        <span id="libraryCount" class="lib-count">0</span>
+      </button>
+    </div>
+
+    <div class="menu-hint info-card" aria-hidden="true">
+      <div class="eyebrow">Управление</div>
+      <p>Удерживайте частицу мышью или «Пробелом» либо нажимайте на кнопку. После рождения горизонта событий нажмите на чёрный диск.</p>
+    </div>
+
+    <section class="seed-panel glass" id="seedPanel" aria-label="Сжатие первой частицы">
+      <div class="seed-head">
+        <span class="eyebrow" id="seedLabel">Первая частица</span>
+        <span class="pressure-value" id="pressureText">0%</span>
+      </div>
+      <div class="pressure-track" aria-hidden="true"><div class="pressure-fill" id="pressureFill"></div></div>
+      <p class="seed-status" id="seedStatus">Частица стабильна. Удерживайте кнопку или нажимайте на неё несколько раз, чтобы сжать частицу.</p>
+      <button class="primary-btn" id="holdBtn" type="button">Удерживайте, чтобы сжать</button>
+    </section>
+  </div>
+
+  <div id="universeUI" class="layer universe-layer hidden">
+    <div class="uni-top">
+      <div class="uni-id glass">
+        <button id="backBtn" class="btn ghost" type="button" aria-label="Вернуться к началу">← Начало</button>
+        <span class="top-divider" aria-hidden="true"></span>
+        <div class="uni-title-wrap">
+          <div class="eyebrow" id="uniType">Спиральная галактика</div>
+          <div class="uni-name" id="uniName">Вселенная</div>
+        </div>
+      </div>
+
+      <div class="uni-controls glass" aria-label="Управление временем и гравитацией">
+        <div class="seg" id="speedButtons" role="group" aria-label="Скорость времени">
+          <button type="button" data-speed="0" aria-label="Пауза" title="Пауза">II</button>
+          <button type="button" data-speed="1" aria-label="Скорость 1x" title="Обычное время">1×</button>
+          <button type="button" data-speed="4" aria-label="Скорость 4x" title="Ускорение 4×">4×</button>
+          <button type="button" data-speed="12" aria-label="Скорость 12x" title="Ускорение 12×">12×</button>
+          <button type="button" data-speed="30" aria-label="Скорость 30x" title="Ускорение 30×">30×</button>
+        </div>
+        <span class="top-divider" aria-hidden="true"></span>
+        <label class="grav-control" for="gravityRange">
+          <span>Гравитация</span>
+          <input type="range" id="gravityRange" min="0.4" max="2.4" step="0.1" value="1">
+          <output id="gravityVal" for="gravityRange">×1.0</output>
+        </label>
+        <button id="autoBtn" class="btn toggle active" type="button" aria-pressed="true" title="Превращение пыли в небесные тела">Пыль → тела</button>
+      </div>
+
+      <div class="uni-actions glass">
+        <button id="libraryBtnUni" class="btn ghost" type="button">Вселенные</button>
+        <button id="resetUniBtn" class="btn ghost" type="button">Заново</button>
+      </div>
+    </div>
+
+    <aside class="uni-left glass" aria-label="Создание небесных тел">
+      <div class="mode-row" role="group" aria-label="Инструмент">
+        <button id="toolSelect" class="mode-btn active" type="button" aria-pressed="true">Осмотр</button>
+        <button id="toolCreate" class="mode-btn" type="button" aria-pressed="false">Создание</button>
+      </div>
+
+      <div class="section-head">
+        <span class="eyebrow">Материя</span>
+        <span class="section-note" id="matterNote">обычная</span>
+      </div>
+      <div class="matter-tabs" role="group" aria-label="Тип материи">
+        <button class="matter-btn active" type="button" data-matter="ordinary" aria-pressed="true">
+          <span class="swatch"></span><span>Обычная</span>
+        </button>
+        <button class="matter-btn" type="button" data-matter="dark" aria-pressed="false">
+          <span class="swatch"></span><span>Тёмная</span>
+        </button>
+        <button class="matter-btn" type="button" data-matter="antimatter" aria-pressed="false">
+          <span class="swatch"></span><span>Антиматерия</span>
+        </button>
+      </div>
+      <p class="matter-desc" id="matterDesc">Звёзды, планеты, кометы и газ. Основа видимой вселенной.</p>
+
+      <div class="section-head">
+        <span class="eyebrow">Небесное тело</span>
+        <span class="section-note" id="kindCount">14 видов</span>
+      </div>
+      <div class="kind-grid" id="kindGrid" role="group" aria-label="Небесные тела"></div>
+
+      <div class="palette-tip">
+        <b>Как создать:</b> выберите тело, щёлкните по карте. Потяните курсор при клике, чтобы задать начальную скорость.
+      </div>
+    </aside>
+
+    <div class="zoom-pill glass" role="group" aria-label="Масштаб">
+      <button id="zoomOut" type="button" aria-label="Уменьшить масштаб">−</button>
+      <span id="zoomVal">100%</span>
+      <button id="zoomIn" type="button" aria-label="Увеличить масштаб">+</button>
+      <span class="zoom-sep" aria-hidden="true"></span>
+      <button id="zoomFit" class="fit-btn" type="button" title="Показать галактику целиком">Весь мир</button>
+    </div>
+
+    <aside class="inspector glass" id="inspector" aria-live="polite" aria-label="Сведения об объекте"></aside>
+
+    <div class="event-feed" id="eventFeed" aria-live="polite" aria-label="События вселенной"></div>
+  </div>
+
+  <div id="modalRoot" class="modal-root hidden"></div>
+  <div id="warp" class="warp" aria-hidden="true"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "name": "nachalo",
+  "productName": "Nachalo",
+  "version": "1.0.0",
+  "description": "НАЧАЛО — симулятор вселенных",
+  "main": "main.cjs",
+  "private": true,
+  "author": "shokovri-hue",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/shokovri-hue/black-hole-universes",
+  "scripts": {
+    "prepare-app": "node prepare-app.cjs",
+    "pack": "node prepare-app.cjs && electron-builder --dir --win --x64 --publish never",
+    "dist": "node prepare-app.cjs && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.shokovri.nachalo",
+    "productName": "Nachalo",
+    "copyright": "© 2026 shokovri-hue",
+    "electronVersion": "33.4.11",
+    "asar": true,
+    "compression": "normal",
+    "directories": {
+      "output": "../dist-desktop",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.cjs",
+      "app/index.html",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Nachalo-${version}-portable.${ext}",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "artifactName": "Nachalo-${version}-setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "НАЧАЛО",
+      "uninstallDisplayName": "НАЧАЛО — симулятор вселенных",
+      "installerLanguages": [
+        "ru_RU"
+      ],
+      "language": "1049"
+    }
+  }
+}

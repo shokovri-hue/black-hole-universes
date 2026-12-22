@@ -1,0 +1,7 @@
+.office-verify/
+dist-desktop/
+dist-build.log
+release/
+desktop/node_modules/
+desktop/app/
+*.log
