@@ -2040,6 +2040,94 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Игра за игрока на поверхности планеты ─────────────────────── */
+.planet-layer {
+  z-index: 6;
+}
+
+.planet-hud {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  width: min(980px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 18px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.planet-hud-title {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.planet-hud-title h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.planet-hud-species {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.planet-hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.planet-hud-stats b {
+  color: #b7f0ff;
+}
+
+.planet-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  padding: 9px 16px;
+  border-radius: 99px;
+  color: var(--soft);
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .planet-hud {
+    top: 10px;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .planet-hud-title h2 {
+    font-size: 15px;
+  }
+
+  .planet-hint {
+    bottom: 10px;
+    max-width: calc(100vw - 20px);
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+  }
+}
 </style>
 </head>
 <body>
@@ -2173,6 +2261,23 @@ textarea:focus-visible {
     <div class="event-feed" id="eventFeed" aria-live="polite" aria-label="События вселенной"></div>
   </div>
 
+  <div id="planetUI" class="layer planet-layer hidden">
+    <div class="planet-hud glass">
+      <div class="planet-hud-title">
+        <span class="eyebrow" id="planetHudType">Поверхность планеты</span>
+        <h2 id="planetHudName">Планета</h2>
+        <span class="planet-hud-species" id="planetHudSpecies"></span>
+      </div>
+      <div class="planet-hud-stats">
+        <span>Кристаллы: <b id="planetScore">0</b></span>
+        <span id="planetDist">0 м</span>
+        <span id="planetGfxMode"></span>
+      </div>
+      <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
+    </div>
+    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · Esc — выйти</div>
+  </div>
+
   <div id="modalRoot" class="modal-root hidden"></div>
   <div id="warp" class="warp" aria-hidden="true"></div>
 
@@ -2190,6 +2295,20 @@ const MAX_DUST = 260;
 const HOLE_MAX_RADIUS = 26;
 const WHITE_HOLE_LIFE = 65;
 const HOLE_BLAST_RADIUS = 360;
+
+// Качество графики: реалистичные эффекты (свет от звезды, атмосфера, облака, параллакс)
+// включаются только на десктопе (Windows EXE и настольные браузеры). На Android и мобильных
+// устройствах остаётся облегчённая отрисовка, чтобы игра не лагала.
+const REALISTIC_GFX = (() => {
+try {
+const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+if (/Android|iPhone|iPad|iPod|Mobile|Windows Phone|HarmonyOS/i.test(ua)) return false;
+if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) return false;
+return true;
+} catch (err) {
+return true;
+}
+})();
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -2436,6 +2555,8 @@ orbitDrag: null,
 view2: null,
 library: [],
 modalOpen: false,
+planetGame: null,
+planetKeys: null,
 _lastFocus: null,
 _lastPct: -1,
 _lastPhase: '',
@@ -2491,6 +2612,15 @@ inspector: $('#inspector'),
 eventFeed: $('#eventFeed'),
 modalRoot: $('#modalRoot'),
 warp: $('#warp'),
+planetUI: $('#planetUI'),
+planetHudType: $('#planetHudType'),
+planetHudName: $('#planetHudName'),
+planetHudSpecies: $('#planetHudSpecies'),
+planetScore: $('#planetScore'),
+planetDist: $('#planetDist'),
+planetGfxMode: $('#planetGfxMode'),
+planetHint: $('#planetHint'),
+exitPlanetBtn: $('#exitPlanetBtn'),
 };
 
 let W = window.innerWidth;
@@ -3406,6 +3536,8 @@ u.selectedId = null;
 // может быть выброшена за пределы галактики и улететь по прямой в межгалактическое пространство.
 const PLANET_ORBIT_SLOTS = [26, 42, 62, 86, 114];
 const FAR_PLANET_ESCAPE_CHANCE = 0.3;
+// Вероятность, что планета системы рождается с готовой жизнью.
+const LIFE_SPAWN_CHANCE = 0.42;
 
 // Учитывает уже выброшенные планеты: в галактике не больше трёх «выброшенных»
 // дальних планет, иначе галактика теряла бы слишком много систем.
@@ -3455,6 +3587,25 @@ orbitDir: dir,
 };
 u.bodies.push(b);
 if (r > farthestR) { farthestR = r; farthest = b; }
+// Некоторые планеты рождаются с живыми существами — обитатели появляются сами.
+if (b.kind === 'planet' && rng() < LIFE_SPAWN_CHANCE) {
+const hab = planetHabitability(u, b);
+const suitable = PLANET_SPECIES.filter(sp => hab >= sp.threshold);
+const pool = suitable.length ? suitable : [PLANET_SPECIES[0]];
+const want = Math.min(pool.length, 1 + Math.floor(rng() * 2));
+const life = [];
+const chosen = new Set();
+for (let k = 0; k < want; k++) {
+const sp = pool[Math.floor(rng() * pool.length)];
+if (chosen.has(sp.id)) continue;
+chosen.add(sp.id);
+life.push({ id: sp.id, pop: 3 + rng() * 5 });
+}
+if (life.length) {
+b.lifeList = life;
+b.autoLife = true;
+}
+}
 }
 if (!farthest) return;
 // Самая дальняя планета с вероятностью 30% выбрасывается из системы и галактики
@@ -6563,6 +6714,15 @@ ctx.restore();
 return;
 }
 
+// Реалистичная планета: только на ПК/Windows (REALISTIC_GFX). На Android рисуется
+// прежняя облегчённая «тканевая» планета.
+if (REALISTIC_GFX && type === 'planet') {
+drawRealisticPlanet(u, b, now, c1, c2, alpha);
+if (Array.isArray(b.lifeList) && b.lifeList.length) drawPlanetLife(b, now, alpha);
+ctx.restore();
+return;
+}
+
 // Ядро тела.
 ctx.globalCompositeOperation = 'source-over';
 ctx.globalAlpha = alpha;
@@ -6725,6 +6885,110 @@ ctx.moveTo(x, y);
 ctx.lineTo(x - Math.sin(ang) * sz * 2.2 * (it.i % 2 ? 1 : -1), y + Math.cos(ang) * sz * 1.3 * (it.i % 2 ? 1 : -1));
 ctx.stroke();
 }
+ctx.restore();
+}
+
+// Реалистичная планета в космосе (только ПК/Windows): свет от ближайшей звезды,
+// континенты, облака, терминатор и атмосферный ореол. На Android не вызывается.
+function drawRealisticPlanet(u, b, now, c1, c2, alpha) {
+const r = b.radius;
+const seed = hashStr(b.id || 'planet');
+let lx = -0.45, ly = -0.45;
+if (u && Array.isArray(u.bodies)) {
+let best = null, bestD = Infinity;
+for (const o of u.bodies) {
+if (o === b || o.dead || o.matter !== 'ordinary') continue;
+const oc = KINDS[o.kind];
+if (!oc || oc.type !== 'star') continue;
+const d = Math.hypot(o.x - b.x, o.y - b.y);
+if (d < bestD) { bestD = d; best = o; }
+}
+if (best) {
+const d = bestD || 1;
+lx = (best.x - b.x) / d;
+ly = (best.y - b.y) / d;
+}
+}
+const hx = lx * r * 0.42, hy = ly * r * 0.42;
+
+ctx.save();
+ctx.globalCompositeOperation = 'source-over';
+ctx.globalAlpha = alpha;
+
+// Атмосферный ореол.
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+const atmo = ctx.createRadialGradient(0, 0, r * 0.92, 0, 0, r * 1.42);
+atmo.addColorStop(0, hexToRgba(c2, 0.34));
+atmo.addColorStop(0.4, hexToRgba(c2, 0.16));
+atmo.addColorStop(1, hexToRgba(c2, 0));
+ctx.fillStyle = atmo;
+ctx.beginPath();
+ctx.arc(0, 0, r * 1.42, 0, TAU);
+ctx.fill();
+ctx.restore();
+
+// Освещённый шар.
+const base = ctx.createRadialGradient(hx, hy, r * 0.08, 0, 0, r * 1.02);
+base.addColorStop(0, '#ffffff');
+base.addColorStop(0.14, c1);
+base.addColorStop(0.58, c2);
+base.addColorStop(1, mixHex(c2, '#05060f', 0.6));
+ctx.fillStyle = base;
+ctx.beginPath();
+ctx.arc(0, 0, r, 0, TAU);
+ctx.fill();
+
+// Континенты, облачные полосы и терминатор внутри диска.
+ctx.save();
+ctx.beginPath();
+ctx.arc(0, 0, r * 0.995, 0, TAU);
+ctx.clip();
+for (let i = 0; i < 7; i++) {
+const ang = jitter(seed + i * 2.7) * TAU;
+const rad = Math.sqrt(jitter(seed + i * 5.1)) * r * 0.82;
+const cxp = Math.cos(ang) * rad;
+const cyp = Math.sin(ang) * rad;
+const rw = r * (0.14 + jitter(seed + i * 7.3) * 0.26);
+const rh = rw * (0.55 + jitter(seed + i * 3.3) * 0.5);
+const col = mixHex(c2, i % 2 ? '#e6d5a8' : '#2c4a34', 0.42);
+ctx.fillStyle = hexToRgba(col, 0.42);
+ctx.beginPath();
+ctx.ellipse(cxp, cyp, rw, rh, jitter(seed + i) * Math.PI, 0, TAU);
+ctx.fill();
+}
+const drift = (now || 0) * 0.02;
+for (let i = 0; i < 5; i++) {
+const ang = seed * 0.01 + i * 1.3 + drift;
+const cxp = Math.cos(ang) * r * (0.2 + jitter(seed + i * 4.4) * 0.55);
+const cyp = Math.sin(ang * 1.7) * r * 0.5;
+ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+ctx.lineWidth = r * (0.07 + jitter(seed + i * 6.1) * 0.08);
+ctx.lineCap = 'round';
+ctx.beginPath();
+ctx.ellipse(cxp, cyp, r * (0.3 + jitter(seed + i * 2.9) * 0.35), r * 0.14, ang, 0, Math.PI);
+ctx.stroke();
+}
+const term = ctx.createLinearGradient(lx * r, ly * r, -lx * r * 1.05, -ly * r * 1.05);
+term.addColorStop(0, 'rgba(0,0,0,0)');
+term.addColorStop(0.45, 'rgba(0,0,0,0)');
+term.addColorStop(0.72, 'rgba(2,4,14,0.55)');
+term.addColorStop(1, 'rgba(1,2,8,0.9)');
+ctx.fillStyle = term;
+ctx.fillRect(-r - 2, -r - 2, r * 2 + 4, r * 2 + 4);
+ctx.restore();
+
+// Свет на освещённой кромке.
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+const rimAng = Math.atan2(ly, lx);
+ctx.strokeStyle = hexToRgba(c1, 0.85);
+ctx.lineWidth = Math.max(1, r * 0.08);
+ctx.beginPath();
+ctx.arc(0, 0, r * 0.97, rimAng - 1.15, rimAng + 1.15);
+ctx.stroke();
+ctx.restore();
+
 ctx.restore();
 }
 
@@ -7007,6 +7271,591 @@ ctx.fillText(planet ? sp.label : 'Наведите на планету', rr + 10
 ctx.restore();
 }
 
+// ────────────────────────────────────────────────────────────────
+// Игра за игрока на поверхности планеты
+// ────────────────────────────────────────────────────────────────
+function hexToRgbArr(hex) {
+if (!hex || hex[0] !== '#') return null;
+let c = hex.slice(1);
+if (c.length === 3) c = c.split('').map(x => x + x).join('');
+if (c.length !== 6) return null;
+const n = parseInt(c, 16);
+return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixHex(a, b, t) {
+const pa = hexToRgbArr(a), pb = hexToRgbArr(b);
+if (!pa || !pb) return a || b;
+const k = clamp(t, 0, 1);
+const ch = v => Math.round(v).toString(16).padStart(2, '0');
+return '#' + ch(pa[0] + (pb[0] - pa[0]) * k) + ch(pa[1] + (pb[1] - pa[1]) * k) + ch(pa[2] + (pb[2] - pa[2]) * k);
+}
+
+const PLANET_NAMES = ['Аврора', 'Кеплер', 'Титан', 'Лира', 'Вега', 'Орион', 'Мираж', 'Селена', 'Фобос', 'Нова', 'Гелиос', 'Эос', 'Терра', 'Пандора', 'Атлантида', 'Каллисто'];
+function planetDisplayName(b) {
+const seed = hashStr(b.id || 'planet');
+return PLANET_NAMES[seed % PLANET_NAMES.length] + '-' + (10 + (seed % 90));
+}
+
+// Рельеф поверхности планеты: детерминирован по семени планеты.
+function planetTerrainY(seed, x) {
+const s = (seed % 997) * 0.013;
+return Math.sin(x * 0.0042 + s) * 46 + Math.sin(x * 0.011 + s * 2.3) * 20 + Math.sin(x * 0.027 + s * 4.1) * 7 + Math.sin(x * 0.0012 + s * 0.7) * 95;
+}
+
+function planetSkyPalette(g) {
+const top = mixHex(g.c2, '#060b1c', 0.58);
+const mid = mixHex(g.c2, '#24498a', 0.38);
+const low = mixHex(g.c1, '#ffb57a', 0.5);
+const groundTop = mixHex(g.c2, '#4f8f52', 0.5);
+const groundMid = mixHex(g.c2, '#3d3327', 0.55);
+const groundDeep = mixHex(g.c2, '#16121a', 0.75);
+const tree = mixHex(g.c2, '#2d6b3e', 0.55);
+const mist = mixHex(g.c1, g.c2, 0.45);
+return { top, mid, low, groundTop, groundMid, groundDeep, tree, mist };
+}
+
+const CRYSTAL_CELL = 320;
+
+function startPlanetGame(u, b) {
+if (!u || !b || b.dead) return false;
+const cfg = KINDS[b.kind];
+if (!cfg || cfg.type !== 'planet' || b.matter !== 'ordinary') return false;
+const pal = colorsFor(b);
+const seed = hashStr(b.id || 'planet') % 100000;
+const pname = planetDisplayName(b);
+const species = [];
+for (const sp of (Array.isArray(b.lifeList) ? b.lifeList : [])) {
+const spc = speciesFor(sp.id);
+if (spc && sp.pop > 0.04) species.push({ id: sp.id, label: spc.label, c: spc.c, size: spc.size, pop: sp.pop });
+}
+const rng = mulberry32((seed ^ 0x51f15e) >>> 0);
+const creatures = [];
+for (const sp of species) {
+const n = clamp(Math.round(sp.pop), 1, 6);
+for (let i = 0; i < n; i++) {
+const homeX = (rng() - 0.5) * 3200;
+creatures.push({ sp: sp.id, c: sp.c, homeX, x: homeX, y: planetTerrainY(seed, homeX), dir: rng() < 0.5 ? 1 : -1, phase: rng() * TAU });
+}
+}
+const p0 = planetTerrainY(seed, 0);
+app.planetGame = {
+universeId: u.id,
+planetId: b.id,
+name: pname,
+kindLabel: cfg.label,
+seed,
+c1: pal.c1,
+c2: pal.c2,
+pal: planetSkyPalette({ c1: pal.c1, c2: pal.c2 }),
+gravity: clamp(0.72 + (b.radius / 5.4) * 0.12, 0.7, 1.05),
+species,
+creatures,
+collected: new Set(),
+score: 0,
+time: 0,
+camX: -W * 0.42,
+player: { x: 0, y: p0, vx: 0, vy: 0, onGround: true, facing: 1, walk: 0 },
+};
+if (!app.planetKeys) app.planetKeys = new Set();
+app.planetKeys.clear();
+
+if (el.universeUI) el.universeUI.classList.add('hidden');
+if (el.planetUI) el.planetUI.classList.remove('hidden');
+if (el.planetHudName) el.planetHudName.textContent = pname;
+if (el.planetHudType) el.planetHudType.textContent = cfg.label + ' · поверхность планеты';
+if (el.planetHudSpecies) el.planetHudSpecies.textContent = species.length ? 'Обитатели: ' + species.map(s => s.label).join(', ') : 'Жизни на планете пока нет';
+if (el.planetScore) el.planetScore.textContent = '0';
+if (el.planetDist) el.planetDist.textContent = '0 м';
+if (el.planetGfxMode) el.planetGfxMode.textContent = REALISTIC_GFX ? 'Графика: реалистичная (ПК)' : 'Графика: облегчённая';
+if (el.planetHint) el.planetHint.textContent = REALISTIC_GFX
+? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · Esc — выйти'
+: 'WASD / стрелки — идти · Пробел — прыжок · Esc — выйти';
+document.title = pname + ' — поверхность планеты';
+updateCursor();
+return true;
+}
+
+function exitPlanetGame() {
+if (!app.planetGame) return;
+app.planetGame = null;
+if (app.planetKeys) app.planetKeys.clear();
+if (el.planetUI) el.planetUI.classList.add('hidden');
+if (el.universeUI) el.universeUI.classList.remove('hidden');
+const u = activeUniverse();
+if (u) {
+document.title = u.name + ' — НАЧАЛО';
+syncUniverseUI();
+renderInspector();
+} else {
+document.title = 'НАЧАЛО — симулятор вселенных';
+}
+updateCursor();
+}
+
+function playSelectedPlanet() {
+const u = activeUniverse();
+if (!u || !app.selId) return;
+const b = u.bodies.find(x => x.id === app.selId && !x.dead);
+if (b) startPlanetGame(u, b);
+}
+
+function updatePlanetGame(dt) {
+const g = app.planetGame;
+if (!g) return;
+g.time += dt;
+const keys = app.planetKeys || (app.planetKeys = new Set());
+const p = g.player;
+const left = keys.has('KeyA') || keys.has('ArrowLeft');
+const right = keys.has('KeyD') || keys.has('ArrowRight');
+const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
+const dir = (right ? 1 : 0) - (left ? 1 : 0);
+const maxV = REALISTIC_GFX && run ? 430 : 270;
+if (dir !== 0) p.facing = dir;
+const target = dir * maxV;
+const accel = p.onGround ? 2600 : 1400;
+if (p.vx < target) p.vx = Math.min(target, p.vx + accel * dt);
+else if (p.vx > target) p.vx = Math.max(target, p.vx - accel * dt);
+const jumpHeld = keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp');
+if (jumpHeld && p.onGround) { p.vy = -590 * g.gravity; p.onGround = false; }
+p.vy += 1500 * dt;
+if (p.vy > 1600) p.vy = 1600;
+p.x += p.vx * dt;
+p.y += p.vy * dt;
+p.x = clamp(p.x, -4000, 4000);
+const gy = planetTerrainY(g.seed, p.x);
+if (p.y >= gy) { p.y = gy; if (p.vy > 0) p.vy = 0; p.onGround = true; }
+else p.onGround = false;
+p.walk += dt * (p.onGround ? (1 + Math.abs(p.vx) * 0.012) : 0.4);
+
+const targetCam = p.x - W * 0.42;
+g.camX += (targetCam - g.camX) * Math.min(1, dt * 5);
+
+// Сбор кристаллов рядом с игроком.
+for (let cell = Math.floor((p.x - 40) / CRYSTAL_CELL); cell <= Math.floor((p.x + 40) / CRYSTAL_CELL); cell++) {
+if (g.collected.has(cell)) continue;
+if (jitter(g.seed + cell * 9.3) < 0.35) continue;
+const wx = cell * CRYSTAL_CELL + 60 + jitter(g.seed + cell * 2.1) * (CRYSTAL_CELL - 120);
+const cy = planetTerrainY(g.seed, wx) - 30;
+if (Math.abs(p.x - wx) < 26 && Math.abs((p.y - 22) - cy) < 55) {
+g.collected.add(cell);
+g.score++;
+if (el.planetScore) el.planetScore.textContent = String(g.score);
+}
+}
+
+// Существа планеты: птицы летают, насекомые снуют, звери и рептилии бродят, лишайник лежит.
+for (const cr of g.creatures) {
+if (cr.sp === 'bird') {
+cr.x = cr.homeX + Math.sin(g.time * 0.45 + cr.phase) * 280;
+cr.y = -300 + Math.sin(g.time * 0.9 + cr.phase) * 50;
+} else if (cr.sp === 'insect') {
+cr.x = cr.homeX + Math.sin(g.time * 1.5 + cr.phase) * 50;
+cr.y = planetTerrainY(g.seed, cr.x);
+} else if (cr.sp === 'lichen') {
+cr.x = cr.homeX;
+cr.y = planetTerrainY(g.seed, cr.x);
+} else {
+cr.x = cr.homeX + Math.sin(g.time * 0.32 + cr.phase) * 190;
+cr.dir = Math.cos(g.time * 0.32 + cr.phase) >= 0 ? 1 : -1;
+cr.y = planetTerrainY(g.seed, cr.x);
+}
+}
+
+const dm = Math.round(p.x) + ' м';
+if (el.planetDist && el.planetDist.textContent !== dm) el.planetDist.textContent = dm;
+}
+
+function drawPlanetRidge(g, off, baseY, height, freq, color, alpha, scale) {
+ctx.save();
+ctx.globalAlpha = alpha;
+ctx.fillStyle = color;
+ctx.beginPath();
+ctx.moveTo(-20, H + 10);
+for (let sx = -20; sx <= W + 20; sx += 14) {
+const wx = sx + off;
+const h = Math.sin(wx * freq + g.seed * 0.01) * 0.5 + Math.sin(wx * freq * 2.3 + g.seed * 0.013) * 0.3 + Math.sin(wx * freq * 5.1 + 1.7) * 0.2;
+const y = baseY - height * (0.55 + 0.45 * h * scale);
+ctx.lineTo(sx, y);
+}
+ctx.lineTo(W + 20, H + 10);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+
+function drawPlanetGround(g, cam, baseY) {
+const pal = g.pal;
+ctx.save();
+ctx.beginPath();
+ctx.moveTo(-10, H + 10);
+for (let sx = -10; sx <= W + 10; sx += 12) {
+const wx = cam + sx;
+ctx.lineTo(sx, baseY + planetTerrainY(g.seed, wx));
+}
+ctx.lineTo(W + 10, H + 10);
+ctx.closePath();
+const grd = ctx.createLinearGradient(0, baseY - 140, 0, H + 20);
+grd.addColorStop(0, pal.groundTop);
+grd.addColorStop(0.35, pal.groundMid);
+grd.addColorStop(1, pal.groundDeep);
+ctx.fillStyle = grd;
+ctx.fill();
+ctx.lineWidth = REALISTIC_GFX ? 3 : 2;
+ctx.strokeStyle = hexToRgba(pal.groundTop, 0.9);
+ctx.beginPath();
+let started = false;
+for (let sx = -10; sx <= W + 10; sx += 12) {
+const wx = cam + sx;
+const y = baseY + planetTerrainY(g.seed, wx);
+if (!started) { ctx.moveTo(sx, y); started = true; } else ctx.lineTo(sx, y);
+}
+ctx.stroke();
+if (REALISTIC_GFX) {
+for (let i = 0; i < 46; i++) {
+const cell = Math.floor(cam / 90) + i;
+const wx = cell * 90 + jitter(g.seed + cell * 3.7) * 80;
+const y = baseY + planetTerrainY(g.seed, wx);
+const sx = wx - cam;
+if (sx < -20 || sx > W + 20) continue;
+const kind = jitter(g.seed + cell * 7.1);
+if (kind < 0.62) {
+ctx.strokeStyle = hexToRgba(pal.groundTop, 0.6);
+ctx.lineWidth = 1.1;
+for (let b = 0; b < 3; b++) {
+ctx.beginPath();
+ctx.moveTo(sx + b * 3, y + 2);
+ctx.lineTo(sx + b * 3 + (jitter(cell + b) - 0.5) * 6, y - 6 - jitter(cell + b * 2) * 6);
+ctx.stroke();
+}
+} else {
+ctx.fillStyle = hexToRgba(pal.groundMid, 0.8);
+ctx.beginPath();
+ctx.ellipse(sx, y + 3, 4 + jitter(cell) * 4, 2.4, 0, 0, TAU);
+ctx.fill();
+}
+}
+}
+ctx.restore();
+}
+
+function drawPlanetTrees(g, cam, baseY) {
+const pal = g.pal;
+const cellW = 150;
+const c0 = Math.floor((cam - 100) / cellW);
+const c1 = Math.ceil((cam + W + 100) / cellW);
+for (let cell = c0; cell <= c1; cell++) {
+const j1 = jitter(g.seed + cell * 13.7);
+if (j1 > 0.5) continue;
+const wx = cell * cellW + jitter(g.seed + cell * 3.3) * cellW;
+const groundY = baseY + planetTerrainY(g.seed, wx);
+const sx = wx - cam;
+const h = 46 + j1 * 110;
+ctx.fillStyle = mixHex(pal.groundDeep, '#3a2a1e', 0.5);
+ctx.fillRect(sx - 3, groundY - h * 0.55, 6, h * 0.55 + 4);
+const cxn = sx, cyn = groundY - h * 0.62;
+for (let k = 0; k < 4; k++) {
+const ox = (jitter(cell * 5 + k) - 0.5) * h * 0.34;
+const oy = (jitter(cell * 7 + k) - 0.5) * h * 0.26;
+const rad = h * (0.28 + 0.1 * jitter(cell + k));
+const cg = ctx.createRadialGradient(cxn + ox - rad * 0.3, cyn + oy - rad * 0.35, rad * 0.1, cxn + ox, cyn + oy, rad);
+cg.addColorStop(0, mixHex(pal.tree, '#9fd67a', 0.5));
+cg.addColorStop(1, pal.tree);
+ctx.fillStyle = cg;
+ctx.beginPath();
+ctx.arc(cxn + ox, cyn + oy, rad, 0, TAU);
+ctx.fill();
+}
+}
+}
+
+function drawPlanetCreature(g, cr, baseY, t) {
+const sx = cr.x - g.camX;
+if (sx < -80 || sx > W + 80) return;
+const sy = baseY + cr.y;
+ctx.save();
+if (cr.sp === 'bird') {
+const flap = Math.sin(t * 9 + cr.phase) * 9;
+ctx.strokeStyle = cr.c;
+ctx.lineWidth = 2.2;
+ctx.lineCap = 'round';
+ctx.beginPath();
+ctx.moveTo(sx - 12, sy - flap);
+ctx.quadraticCurveTo(sx - 5, sy - 4, sx, sy);
+ctx.quadraticCurveTo(sx + 5, sy - 4, sx + 12, sy - flap);
+ctx.stroke();
+ctx.fillStyle = '#fff';
+ctx.beginPath();
+ctx.arc(sx, sy, 1.8, 0, TAU);
+ctx.fill();
+} else if (cr.sp === 'insect') {
+for (let k = 0; k < 3; k++) {
+const ox = Math.sin(t * 4 + cr.phase + k * 2.1) * 14;
+ctx.fillStyle = hexToRgba(cr.c, 0.9);
+ctx.beginPath();
+ctx.arc(sx + ox, sy - 8 - Math.abs(Math.sin(t * 6 + k)) * 6, 2.1, 0, TAU);
+ctx.fill();
+}
+} else if (cr.sp === 'lichen') {
+ctx.fillStyle = hexToRgba(cr.c, 0.75);
+for (let k = 0; k < 5; k++) {
+ctx.beginPath();
+ctx.ellipse(sx + (k - 2) * 7, sy - 2, 5, 2.4, 0, 0, TAU);
+ctx.fill();
+}
+} else if (cr.sp === 'reptile') {
+const d = cr.dir || 1;
+ctx.fillStyle = cr.c;
+ctx.beginPath();
+ctx.ellipse(sx, sy - 5, 10, 4.5, 0, 0, TAU);
+ctx.fill();
+ctx.beginPath();
+ctx.arc(sx + d * 9, sy - 8, 3.4, 0, TAU);
+ctx.fill();
+ctx.strokeStyle = cr.c;
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(sx - d * 9, sy - 5);
+ctx.lineTo(sx - d * 19, sy - 1 + Math.sin(t * 5 + cr.phase) * 3);
+ctx.stroke();
+} else {
+const d = cr.dir || 1;
+const walk = Math.sin(t * 5 + cr.phase) * 3;
+ctx.fillStyle = cr.c;
+ctx.beginPath();
+ctx.ellipse(sx, sy - 10, 12, 7, 0, 0, TAU);
+ctx.fill();
+ctx.beginPath();
+ctx.arc(sx + d * 11, sy - 16, 5, 0, TAU);
+ctx.fill();
+ctx.strokeStyle = cr.c;
+ctx.lineWidth = 2.2;
+for (let k = 0; k < 2; k++) {
+ctx.beginPath();
+ctx.moveTo(sx - 5 + k * 10, sy - 5);
+ctx.lineTo(sx - 5 + k * 10 + (k ? walk : -walk), sy);
+ctx.stroke();
+}
+}
+ctx.restore();
+}
+
+function drawPlanetCrystals(g, cam, baseY, t) {
+const c0 = Math.floor((cam - 60) / CRYSTAL_CELL);
+const c1 = Math.ceil((cam + W + 60) / CRYSTAL_CELL);
+for (let cell = c0; cell <= c1; cell++) {
+if (g.collected.has(cell)) continue;
+if (jitter(g.seed + cell * 9.3) < 0.35) continue;
+const wx = cell * CRYSTAL_CELL + 60 + jitter(g.seed + cell * 2.1) * (CRYSTAL_CELL - 120);
+const gy = baseY + planetTerrainY(g.seed, wx);
+const sx = wx - cam;
+const bob = Math.sin(t * 2.2 + cell) * 5;
+const cy = gy - 30 + bob;
+const cg = ctx.createRadialGradient(sx, cy, 1, sx, cy, 26);
+cg.addColorStop(0, 'rgba(150,235,255,0.65)');
+cg.addColorStop(1, 'rgba(150,235,255,0)');
+ctx.fillStyle = cg;
+ctx.beginPath();
+ctx.arc(sx, cy, 26, 0, TAU);
+ctx.fill();
+ctx.fillStyle = '#c9f4ff';
+ctx.beginPath();
+ctx.moveTo(sx, cy - 13);
+ctx.lineTo(sx + 7, cy - 2);
+ctx.lineTo(sx + 3, cy + 10);
+ctx.lineTo(sx - 4, cy + 10);
+ctx.lineTo(sx - 7, cy - 2);
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle = 'rgba(255,255,255,0.8)';
+ctx.beginPath();
+ctx.moveTo(sx, cy - 13);
+ctx.lineTo(sx + 2, cy - 2);
+ctx.lineTo(sx - 2, cy + 2);
+ctx.closePath();
+ctx.fill();
+}
+}
+
+function drawPlanetPlayer(g, baseY) {
+const p = g.player;
+const sx = p.x - g.camX;
+const sy = baseY + p.y;
+const gyS = baseY + planetTerrainY(g.seed, p.x);
+ctx.save();
+ctx.fillStyle = 'rgba(0,0,0,0.32)';
+ctx.beginPath();
+ctx.ellipse(sx, gyS + 2, 18, 5, 0, 0, TAU);
+ctx.fill();
+ctx.restore();
+ctx.save();
+ctx.translate(sx, sy);
+ctx.scale(p.facing >= 0 ? 1 : -1, 1);
+const moving = Math.abs(p.vx) > 12 && p.onGround;
+const air = !p.onGround;
+const stride = moving ? Math.sin(p.walk * 3.2) : 0;
+// Ноги
+ctx.strokeStyle = '#1e2a44';
+ctx.lineWidth = 7;
+ctx.lineCap = 'round';
+if (air) {
+ctx.beginPath(); ctx.moveTo(-4, -22); ctx.lineTo(-10, -10); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(4, -22); ctx.lineTo(10, -12); ctx.stroke();
+} else {
+ctx.beginPath(); ctx.moveTo(-4, -22); ctx.lineTo(-4 - stride * 9, 0); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(4, -22); ctx.lineTo(4 + stride * 9, 0); ctx.stroke();
+}
+// Куртка
+const bodyGrad = ctx.createLinearGradient(-10, -46, 10, -20);
+bodyGrad.addColorStop(0, '#3d6dc6');
+bodyGrad.addColorStop(1, '#16305f');
+ctx.fillStyle = bodyGrad;
+ctx.beginPath();
+if (typeof ctx.roundRect === 'function') ctx.roundRect(-10, -46, 20, 26, 7); else ctx.rect(-10, -46, 20, 26);
+ctx.fill();
+// Рюкзак
+ctx.fillStyle = '#263455';
+ctx.beginPath();
+ctx.ellipse(-11, -34, 5, 8, 0, 0, TAU);
+ctx.fill();
+// Рука
+ctx.strokeStyle = '#3d6dc6';
+ctx.lineWidth = 6;
+ctx.beginPath();
+ctx.moveTo(0, -42);
+ctx.lineTo(8 + stride * 6, -28 - Math.abs(stride) * 4);
+ctx.stroke();
+// Голова
+ctx.fillStyle = '#f0c9a0';
+ctx.beginPath();
+ctx.arc(1, -55, 9, 0, TAU);
+ctx.fill();
+// Волосы
+ctx.fillStyle = '#2b1d16';
+ctx.beginPath();
+ctx.arc(1, -58, 9, Math.PI, TAU);
+ctx.fill();
+// Кепка
+ctx.fillStyle = '#e0573e';
+ctx.beginPath();
+ctx.ellipse(8, -58, 6, 2.4, 0, 0, TAU);
+ctx.fill();
+// Шарф
+ctx.fillStyle = '#e0573e';
+ctx.beginPath();
+if (typeof ctx.roundRect === 'function') ctx.roundRect(-8, -48, 16, 5, 2); else ctx.rect(-8, -48, 16, 5);
+ctx.fill();
+ctx.restore();
+}
+
+function renderPlanetGame(now) {
+const g = app.planetGame;
+if (!g) return;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+ctx.globalAlpha = 1;
+ctx.globalCompositeOperation = 'source-over';
+const t = g.time;
+const baseY = H * 0.62;
+const cam = g.camX;
+const pal = g.pal;
+const real = REALISTIC_GFX;
+
+// Небо
+const sky = ctx.createLinearGradient(0, 0, 0, H);
+sky.addColorStop(0, pal.top);
+sky.addColorStop(0.52, pal.mid);
+sky.addColorStop(0.78, pal.low);
+ctx.fillStyle = sky;
+ctx.fillRect(0, 0, W, H);
+
+if (real) {
+// Звёзды в верхней части неба.
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 70; i++) {
+const sx = ((jitter(g.seed + i * 7.7) * (W + 400) - cam * 0.02) % (W + 400) + (W + 400)) % (W + 400) - 200;
+const sy = jitter(g.seed + i * 3.1) * H * 0.45;
+const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (1 + jitter(i) * 2) + i));
+ctx.fillStyle = 'rgba(220,235,255,' + ((0.25 + 0.5 * jitter(g.seed + i)) * tw).toFixed(3) + ')';
+ctx.beginPath();
+ctx.arc(sx, sy, 0.6 + jitter(i * 5.1) * 1.3, 0, TAU);
+ctx.fill();
+}
+ctx.restore();
+
+// Солнце: ореол, лучи, диск.
+const sunX = W * 0.74;
+const sunY = H * 0.2;
+const sg = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, Math.max(W, H) * 0.42);
+sg.addColorStop(0, 'rgba(255,248,225,0.95)');
+sg.addColorStop(0.06, 'rgba(255,238,200,0.75)');
+sg.addColorStop(0.22, hexToRgba(g.c1, 0.28));
+sg.addColorStop(0.55, hexToRgba(g.c1, 0.1));
+sg.addColorStop(1, 'rgba(255,255,255,0)');
+ctx.fillStyle = sg;
+ctx.fillRect(0, 0, W, H);
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+const rayG = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, W * 0.5);
+rayG.addColorStop(0, 'rgba(255,246,220,0.35)');
+rayG.addColorStop(1, 'rgba(255,246,220,0)');
+ctx.fillStyle = rayG;
+ctx.beginPath();
+ctx.arc(sunX, sunY, W * 0.5, 0, TAU);
+ctx.fill();
+ctx.restore();
+ctx.fillStyle = 'rgba(255,252,240,0.95)';
+ctx.beginPath();
+ctx.arc(sunX, sunY, Math.max(18, Math.min(W, H) * 0.032), 0, TAU);
+ctx.fill();
+
+// Облака с параллаксом.
+for (let i = 0; i < 9; i++) {
+const cw = 180 + jitter(g.seed + i * 11.3) * 220;
+const cxp = ((i * 260 + t * (6 + i * 1.2) - cam * 0.08) % (W + cw * 2) + (W + cw * 2)) % (W + cw * 2) - cw;
+const cyp = 40 + jitter(g.seed + i * 5.7) * H * 0.32;
+const cg = ctx.createRadialGradient(cxp, cyp, 6, cxp, cyp, cw);
+cg.addColorStop(0, 'rgba(255,255,255,0.2)');
+cg.addColorStop(0.5, 'rgba(230,240,255,0.1)');
+cg.addColorStop(1, 'rgba(230,240,255,0)');
+ctx.fillStyle = cg;
+ctx.beginPath();
+ctx.ellipse(cxp, cyp, cw, cw * 0.24, 0, 0, TAU);
+ctx.fill();
+}
+
+// Дальние горы.
+drawPlanetRidge(g, cam * 0.22, baseY - 36, H * 0.22, 0.004, pal.mist, 0.5, 0.9);
+drawPlanetRidge(g, cam * 0.48, baseY - 10, H * 0.16, 0.007, mixHex(pal.mist, pal.groundMid, 0.55), 0.8, 1.3);
+}
+
+drawPlanetGround(g, cam, baseY);
+if (real && g.species.length) drawPlanetTrees(g, cam, baseY);
+for (const cr of g.creatures || []) drawPlanetCreature(g, cr, baseY, t);
+drawPlanetCrystals(g, cam, baseY, t);
+drawPlanetPlayer(g, baseY);
+
+if (real) {
+const haze = ctx.createLinearGradient(0, H * 0.45, 0, H * 0.72);
+haze.addColorStop(0, 'rgba(255,255,255,0)');
+haze.addColorStop(1, hexToRgba(pal.mist, 0.12));
+ctx.fillStyle = haze;
+ctx.fillRect(0, H * 0.45, W, H * 0.3);
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 26; i++) {
+const dx = ((jitter(g.seed + i * 2.3) * W + Math.sin(t * 0.4 + i) * 30 - cam * 0.35) % W + W) % W;
+const dy = H * (0.3 + jitter(g.seed + i * 4.1) * 0.55) + Math.sin(t * 0.7 + i * 1.7) * 14;
+ctx.fillStyle = hexToRgba(g.c1, 0.22 + 0.18 * Math.sin(t * 1.5 + i));
+ctx.beginPath();
+ctx.arc(dx, dy, 1.1, 0, TAU);
+ctx.fill();
+}
+ctx.restore();
+drawVignette();
+}
+}
+
 function renderFrame(now, dt) {
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 ctx.globalAlpha = 1;
@@ -7062,6 +7911,10 @@ el.holdBtn.setAttribute('aria-label', holding ? 'Частица сжимаетс
 
 function updateCursor() {
 if (!canvas) return;
+if (app.planetGame) {
+canvas.style.cursor = 'default';
+return;
+}
 if (app.modalOpen) {
 canvas.style.cursor = 'default';
 return;
@@ -7352,7 +8205,7 @@ el.inspector.innerHTML = `<div class="insp-head">
 <div><dt>До ядра</dt><dd>${Math.round(dist)} ед.</dd></div>
 </dl>
 ${renderLifePanel(u, b)}
-${(b.fixed || b.core) ? '' : `<div class="insp-actions"><button class="btn" type="button" data-pin-selected="1">${esc(pinLabel)}</button><button class="btn danger" type="button" data-delete-selected="1">Удалить объект</button></div>`}`;
+${(b.fixed || b.core) ? '' : `<div class="insp-actions">${(cfg.type === 'planet' && b.matter === 'ordinary') ? '<button class="btn primary" type="button" data-play-planet="1">Играть за игрока</button>' : ''}<button class="btn" type="button" data-pin-selected="1">${esc(pinLabel)}</button><button class="btn danger" type="button" data-delete-selected="1">Удалить объект</button></div>`}`;
 }
 
 // Кнопка в инспекторе: поселить выбранный вид на планету.
@@ -7726,6 +8579,10 @@ const b = u.bodies.find(x => x.id === bodyId && !x.dead);
 return b ? plantLifeOn(u, b, speciesId) : false;
 },
 settleBody: settleMovedBody,
+startPlanetGame,
+exitPlanetGame,
+REALISTIC_GFX,
+stepPlanet(dt) { updatePlanetGame(dt); },
 pinBody,
 togglePinSelected,
 state() {
@@ -8058,6 +8915,7 @@ saveLibrary();
 
 function onCanvasPointerDown(e) {
 if (app.modalOpen) return;
+if (app.planetGame) return;
 if (e.pointerType === 'mouse' && e.button !== 0) return;
 const x = e.clientX;
 const y = e.clientY;
@@ -8180,6 +9038,7 @@ return best;
 }
 
 function onPointerMove(e) {
+if (app.planetGame) return;
 const x = e.clientX;
 const y = e.clientY;
 app.pointer.x = x;
@@ -8386,6 +9245,17 @@ first.focus();
 }
 
 function onKeyDown(e) {
+if (app.planetGame) {
+if (e.key === 'Escape') {
+e.preventDefault();
+exitPlanetGame();
+return;
+}
+if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
+if (!app.planetKeys) app.planetKeys = new Set();
+app.planetKeys.add(e.code);
+return;
+}
 if (e.key === 'Tab' && app.modalOpen) {
 trapFocus(e);
 return;
@@ -8496,6 +9366,7 @@ syncUniverseUI();
 }
 
 function onKeyUp(e) {
+if (app.planetKeys) app.planetKeys.delete(e.code);
 if (e.code === 'Space') stopHold('key');
 }
 
@@ -8506,14 +9377,19 @@ window.addEventListener('pointerup', onPointerUp);
 window.addEventListener('pointercancel', onPointerCancel);
 window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
-window.addEventListener('blur', () => stopHold('all'));
+window.addEventListener('blur', () => {
+stopHold('all');
+if (app.planetKeys) app.planetKeys.clear();
+});
 window.addEventListener('beforeunload', () => saveLibrary());
 document.addEventListener('visibilitychange', () => {
 if (document.hidden) {
 stopHold('all');
+if (app.planetKeys) app.planetKeys.clear();
 saveLibrary();
 }
 });
+if (el.exitPlanetBtn) el.exitPlanetBtn.addEventListener('click', () => exitPlanetGame());
 
 canvas.addEventListener('pointerdown', onCanvasPointerDown);
 canvas.addEventListener('pointerenter', e => {
@@ -8616,6 +9492,8 @@ const del = e.target.closest('[data-delete-selected]');
 if (del) { deleteSelectedBody(); return; }
 const pin = e.target.closest('[data-pin-selected]');
 if (pin) { togglePinSelected(); return; }
+const play = e.target.closest('[data-play-planet]');
+if (play) { playSelectedPlanet(); return; }
 const life = e.target.closest('[data-add-life]');
 if (life) {
 addLifeToPlanet(life.dataset.addLife);
@@ -8654,6 +9532,13 @@ function loop(ts) {
 const now = ts / 1000;
 const dt = app._lastFrameAt ? clamp(now - app._lastFrameAt, 0.001, 0.085) : 0.016;
 app._lastFrameAt = now;
+
+if (app.planetGame) {
+updatePlanetGame(dt);
+renderPlanetGame(now);
+requestAnimationFrame(loop);
+return;
+}
 
 if (app.mode === 'menu') {
 stepMenu(dt);

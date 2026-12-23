@@ -2031,3 +2031,91 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Игра за игрока на поверхности планеты ─────────────────────── */
+.planet-layer {
+  z-index: 6;
+}
+
+.planet-hud {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  width: min(980px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 18px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.planet-hud-title {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.planet-hud-title h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.planet-hud-species {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.planet-hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.planet-hud-stats b {
+  color: #b7f0ff;
+}
+
+.planet-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  padding: 9px 16px;
+  border-radius: 99px;
+  color: var(--soft);
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .planet-hud {
+    top: 10px;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .planet-hud-title h2 {
+    font-size: 15px;
+  }
+
+  .planet-hint {
+    bottom: 10px;
+    max-width: calc(100vw - 20px);
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+  }
+}

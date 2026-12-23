@@ -140,6 +140,23 @@
     <div class="event-feed" id="eventFeed" aria-live="polite" aria-label="События вселенной"></div>
   </div>
 
+  <div id="planetUI" class="layer planet-layer hidden">
+    <div class="planet-hud glass">
+      <div class="planet-hud-title">
+        <span class="eyebrow" id="planetHudType">Поверхность планеты</span>
+        <h2 id="planetHudName">Планета</h2>
+        <span class="planet-hud-species" id="planetHudSpecies"></span>
+      </div>
+      <div class="planet-hud-stats">
+        <span>Кристаллы: <b id="planetScore">0</b></span>
+        <span id="planetDist">0 м</span>
+        <span id="planetGfxMode"></span>
+      </div>
+      <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
+    </div>
+    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · Esc — выйти</div>
+  </div>
+
   <div id="modalRoot" class="modal-root hidden"></div>
   <div id="warp" class="warp" aria-hidden="true"></div>
 
