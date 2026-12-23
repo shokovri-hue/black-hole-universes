@@ -2318,3 +2318,325 @@ textarea:focus-visible {
     padding: 10px 12px;
   }
 }
+
+/* ── Ангар: постройка из древесины ─────────────────────────────── */
+.btn.wood {
+  border-color: rgba(255, 200, 120, 0.42);
+  background: rgba(255, 190, 110, 0.14);
+  color: #ffe2b4;
+}
+
+.btn.wood:hover {
+  background: rgba(255, 190, 110, 0.24);
+  color: #fff3dd;
+}
+
+.rocket-row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.rocket-row-actions .btn {
+  white-space: nowrap;
+  font-size: 11.5px;
+  padding: 6px 10px;
+}
+
+/* ── Подсказка взаимодействия на планете ───────────────────────── */
+.planet-action {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgba(8, 12, 26, 0.82);
+  color: #d9f4ff;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* ── Возвращение домой: полёт через дыры к Земле ───────────────── */
+.home-cut {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #03040b;
+}
+
+.home-cut-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.home-cut-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  max-width: min(720px, 88vw);
+  padding: 12px 22px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgba(6, 10, 24, 0.78);
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  transition: opacity 0.25s ease;
+}
+
+.home-cut-caption b {
+  color: #9fe8ff;
+}
+
+/* ── Квартира на Земле ─────────────────────────────────────────── */
+.apartment {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  align-items: stretch;
+  background: #0a0c16;
+}
+
+.apartment-scene {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3a3f63 0%, #4c3e63 46%, #493a4d 60%, #33273a 100%);
+}
+
+.apt-wall {
+  position: absolute;
+  inset: 0 0 26% 0;
+  background: linear-gradient(180deg, #d9d2c6 0%, #c9bfae 55%, #b8ad9c 100%);
+}
+
+.apt-floor {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 26%;
+  background: linear-gradient(180deg, #8a5a3a 0%, #6b4227 100%);
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.apt-window {
+  position: absolute;
+  top: 12%; left: 8%; width: 28%; height: 34%;
+  border: 12px solid #f2ede4;
+  border-radius: 6px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #5fb2ff 0%, #9fd4ff 55%, #d9f0ff 100%);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
+}
+
+.apt-window::before,
+.apt-window::after {
+  content: "";
+  position: absolute;
+  background: #f2ede4;
+}
+
+.apt-window::before { left: 50%; top: 0; bottom: 0; width: 8px; transform: translateX(-50%); }
+.apt-window::after { top: 50%; left: 0; right: 0; height: 8px; transform: translateY(-50%); }
+
+.apt-sun { position: absolute; right: 16%; top: 12%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 30px 10px rgba(255, 233, 168, 0.6); }
+.apt-cloud { position: absolute; height: 14%; border-radius: 99px; background: rgba(255, 255, 255, 0.85); }
+.apt-cloud.c1 { left: 8%; top: 28%; width: 40%; }
+.apt-cloud.c2 { left: 46%; top: 40%; width: 30%; }
+
+.apt-shelf {
+  position: absolute;
+  right: 12%; top: 16%; width: 30%; height: 8px;
+  background: #6d4a30;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.apt-shelf span {
+  position: absolute;
+  bottom: 8px;
+  width: 9%;
+  height: 70px;
+  border-radius: 3px 3px 0 0;
+}
+
+.apt-shelf span:nth-child(1) { left: 4%; height: 52px; background: #c95d4a; }
+.apt-shelf span:nth-child(2) { left: 16%; height: 64px; background: #e0b24f; }
+.apt-shelf span:nth-child(3) { left: 28%; height: 48px; background: #5da8d9; }
+.apt-shelf span:nth-child(4) { left: 40%; height: 60px; background: #7ac388; }
+.apt-shelf span:nth-child(5) { left: 52%; height: 44px; background: #b06bc9; }
+
+.apt-tv {
+  position: absolute;
+  right: 9%; bottom: 34%; width: 24%; height: 22%;
+  border-radius: 10px;
+  background: #1a1c2c;
+  border: 4px solid #2b2f47;
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.apt-tv span {
+  position: absolute;
+  inset: 6%;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #3c6ea8 0%, #85c1ff 50%, #b98cff 100%);
+}
+
+.apt-sofa {
+  position: absolute;
+  left: 10%; bottom: 20%; width: 42%; height: 19%;
+  border-radius: 18px 18px 10px 10px;
+  background: linear-gradient(180deg, #5d7fb8 0%, #3c5684 100%);
+  box-shadow: 0 16px 26px rgba(0, 0, 0, 0.4);
+}
+
+.apt-blanket {
+  position: absolute;
+  right: 6%;
+  top: 10%;
+  width: 36%;
+  height: 86%;
+  border-radius: 12px;
+  background: repeating-linear-gradient(45deg, #e0a04f 0 10px, #d18a3b 10px 20px);
+}
+
+.apt-lamp {
+  position: absolute;
+  left: 56%; bottom: 26%;
+  width: 8px; height: 38%;
+  background: #3a2c22;
+  border-radius: 4px;
+}
+
+.apt-lamp::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: -28px;
+  width: 90px; height: 62px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 12px 12px;
+  background: #f4d27e;
+  box-shadow: 0 0 40px 14px rgba(244, 210, 126, 0.55);
+}
+
+.apt-plant {
+  position: absolute;
+  right: 36%; bottom: 26%;
+  width: 38px; height: 56px;
+  border-radius: 6px 6px 12px 12px;
+  background: #b0603f;
+}
+
+.apt-plant span,
+.apt-plant span::before,
+.apt-plant span::after {
+  content: "";
+  position: absolute;
+  border-radius: 50% 0 50% 0;
+  background: #4f9e63;
+}
+
+.apt-plant span { left: -10px; top: -46px; width: 42px; height: 50px; }
+.apt-plant span::before { left: 22px; top: 6px; width: 34px; height: 42px; background: #63b878; }
+.apt-plant span::after { left: -20px; top: 14px; width: 26px; height: 34px; background: #3f8a55; }
+
+.apt-family {
+  position: absolute;
+  left: 58%;
+  bottom: 24%;
+  display: flex;
+  gap: 26px;
+  align-items: flex-end;
+}
+
+.apt-man,
+.apt-woman {
+  display: block;
+  width: 24px;
+  height: 76px;
+  border-radius: 10px 10px 4px 4px;
+  position: relative;
+}
+
+.apt-man { background: linear-gradient(180deg, #3d6dc6, #22427f); }
+.apt-woman { background: linear-gradient(180deg, #c9587f, #8c3153); height: 70px; }
+
+.apt-man::before,
+.apt-woman::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  width: 20px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #f0c9a0;
+}
+
+.apartment-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px;
+  padding: 24px;
+  border-radius: 20px;
+  align-self: center;
+}
+
+.apartment-info h2 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.apartment-info p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.apt-stats {
+  display: flex;
+  gap: 16px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.apt-stats b { color: #b7f0ff; }
+
+#aptExitBtn { margin-top: 4px; }
+
+@media (max-width: 720px) {
+  .apartment {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .apartment-info {
+    margin: 10px;
+    padding: 14px 16px;
+    gap: 8px;
+  }
+
+  .apartment-info h2 { font-size: 20px; }
+
+  .planet-action {
+    bottom: 48px;
+    font-size: 11.5px;
+    padding: 6px 12px;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -162,10 +162,12 @@
         <button id="planetToolNone" class="btn ghost active" type="button" aria-pressed="true" title="Ходить и собирать кристаллы">Руки</button>
         <button id="planetToolTree" class="btn ghost" type="button" aria-pressed="false" title="Рубить деревья и сажать новые (F или клик)">Деревья</button>
         <button id="planetPhoneBtn" class="btn ghost" type="button" aria-pressed="false" title="Телефон: статистика планеты (T)">Телефон</button>
+        <button id="homeBtn" class="btn ghost" type="button" title="Вернуться домой на Землю: взлёт, чёрная дыра, белая дыра в Млечном пути">Домой</button>
         <button id="liftOffBtn" class="btn primary" type="button" title="Взлететь на ракете (нужна построенная ракета)">Взлёт</button>
       </div>
       <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
     </div>
+    <div id="planetAction" class="planet-action hidden" role="status"></div>
     <div id="planetPhone" class="planet-phone hidden" role="dialog" aria-label="Телефон: статистика планеты">
       <div class="phone-frame">
         <div class="phone-notch"></div>
@@ -203,6 +205,41 @@
 
   <div id="modalRoot" class="modal-root hidden"></div>
   <div id="warp" class="warp" aria-hidden="true"></div>
+
+  <div id="homeCut" class="home-cut hidden" aria-hidden="true">
+    <canvas id="homeCutCanvas"></canvas>
+    <div class="home-cut-caption" id="homeCutCaption"></div>
+  </div>
+
+  <div id="apartment" class="apartment hidden" role="dialog" aria-label="Квартира">
+    <div class="apartment-scene">
+      <div class="apt-wall"></div>
+      <div class="apt-floor"></div>
+      <div class="apt-window"><span class="apt-sun"></span><span class="apt-cloud c1"></span><span class="apt-cloud c2"></span></div>
+      <div class="apt-shelf"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="apt-tv"><span></span></div>
+      <div class="apt-sofa"><span class="apt-blanket"></span></div>
+      <div class="apt-lamp"></div>
+      <div class="apt-plant"><span></span></div>
+      <div class="apt-fridge"><span class="apt-fridge-dot"></span></div>
+      <div class="apt-carpet"></div>
+      <div class="apt-bed"><span class="apt-pillow"></span></div>
+      <div class="apt-family">
+        <span class="apt-man"></span>
+        <span class="apt-woman"></span>
+      </div>
+    </div>
+    <div class="apartment-info glass">
+      <div class="eyebrow">Дом</div>
+      <h2 id="aptTitle">Квартира</h2>
+      <p id="aptText">Ты дома. За окном — Млечный путь, а в кармане — кристаллы и древесина с далёких планет.</p>
+      <div class="apt-stats">
+        <span>Кристаллы: <b id="aptCrystals">0</b></span>
+        <span>Древесина: <b id="aptWood">0</b></span>
+      </div>
+      <button id="aptExitBtn" class="btn primary" type="button">Выйти на улицу</button>
+    </div>
+  </div>
 
   <script src="game.js"></script>
 </body>

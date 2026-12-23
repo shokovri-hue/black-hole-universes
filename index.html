@@ -2327,6 +2327,328 @@ textarea:focus-visible {
     padding: 10px 12px;
   }
 }
+
+/* ── Ангар: постройка из древесины ─────────────────────────────── */
+.btn.wood {
+  border-color: rgba(255, 200, 120, 0.42);
+  background: rgba(255, 190, 110, 0.14);
+  color: #ffe2b4;
+}
+
+.btn.wood:hover {
+  background: rgba(255, 190, 110, 0.24);
+  color: #fff3dd;
+}
+
+.rocket-row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.rocket-row-actions .btn {
+  white-space: nowrap;
+  font-size: 11.5px;
+  padding: 6px 10px;
+}
+
+/* ── Подсказка взаимодействия на планете ───────────────────────── */
+.planet-action {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgba(8, 12, 26, 0.82);
+  color: #d9f4ff;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* ── Возвращение домой: полёт через дыры к Земле ───────────────── */
+.home-cut {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #03040b;
+}
+
+.home-cut-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.home-cut-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  max-width: min(720px, 88vw);
+  padding: 12px 22px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgba(6, 10, 24, 0.78);
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  transition: opacity 0.25s ease;
+}
+
+.home-cut-caption b {
+  color: #9fe8ff;
+}
+
+/* ── Квартира на Земле ─────────────────────────────────────────── */
+.apartment {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  align-items: stretch;
+  background: #0a0c16;
+}
+
+.apartment-scene {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3a3f63 0%, #4c3e63 46%, #493a4d 60%, #33273a 100%);
+}
+
+.apt-wall {
+  position: absolute;
+  inset: 0 0 26% 0;
+  background: linear-gradient(180deg, #d9d2c6 0%, #c9bfae 55%, #b8ad9c 100%);
+}
+
+.apt-floor {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 26%;
+  background: linear-gradient(180deg, #8a5a3a 0%, #6b4227 100%);
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.apt-window {
+  position: absolute;
+  top: 12%; left: 8%; width: 28%; height: 34%;
+  border: 12px solid #f2ede4;
+  border-radius: 6px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #5fb2ff 0%, #9fd4ff 55%, #d9f0ff 100%);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
+}
+
+.apt-window::before,
+.apt-window::after {
+  content: "";
+  position: absolute;
+  background: #f2ede4;
+}
+
+.apt-window::before { left: 50%; top: 0; bottom: 0; width: 8px; transform: translateX(-50%); }
+.apt-window::after { top: 50%; left: 0; right: 0; height: 8px; transform: translateY(-50%); }
+
+.apt-sun { position: absolute; right: 16%; top: 12%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 30px 10px rgba(255, 233, 168, 0.6); }
+.apt-cloud { position: absolute; height: 14%; border-radius: 99px; background: rgba(255, 255, 255, 0.85); }
+.apt-cloud.c1 { left: 8%; top: 28%; width: 40%; }
+.apt-cloud.c2 { left: 46%; top: 40%; width: 30%; }
+
+.apt-shelf {
+  position: absolute;
+  right: 12%; top: 16%; width: 30%; height: 8px;
+  background: #6d4a30;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.apt-shelf span {
+  position: absolute;
+  bottom: 8px;
+  width: 9%;
+  height: 70px;
+  border-radius: 3px 3px 0 0;
+}
+
+.apt-shelf span:nth-child(1) { left: 4%; height: 52px; background: #c95d4a; }
+.apt-shelf span:nth-child(2) { left: 16%; height: 64px; background: #e0b24f; }
+.apt-shelf span:nth-child(3) { left: 28%; height: 48px; background: #5da8d9; }
+.apt-shelf span:nth-child(4) { left: 40%; height: 60px; background: #7ac388; }
+.apt-shelf span:nth-child(5) { left: 52%; height: 44px; background: #b06bc9; }
+
+.apt-tv {
+  position: absolute;
+  right: 9%; bottom: 34%; width: 24%; height: 22%;
+  border-radius: 10px;
+  background: #1a1c2c;
+  border: 4px solid #2b2f47;
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.apt-tv span {
+  position: absolute;
+  inset: 6%;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #3c6ea8 0%, #85c1ff 50%, #b98cff 100%);
+}
+
+.apt-sofa {
+  position: absolute;
+  left: 10%; bottom: 20%; width: 42%; height: 19%;
+  border-radius: 18px 18px 10px 10px;
+  background: linear-gradient(180deg, #5d7fb8 0%, #3c5684 100%);
+  box-shadow: 0 16px 26px rgba(0, 0, 0, 0.4);
+}
+
+.apt-blanket {
+  position: absolute;
+  right: 6%;
+  top: 10%;
+  width: 36%;
+  height: 86%;
+  border-radius: 12px;
+  background: repeating-linear-gradient(45deg, #e0a04f 0 10px, #d18a3b 10px 20px);
+}
+
+.apt-lamp {
+  position: absolute;
+  left: 56%; bottom: 26%;
+  width: 8px; height: 38%;
+  background: #3a2c22;
+  border-radius: 4px;
+}
+
+.apt-lamp::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: -28px;
+  width: 90px; height: 62px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 12px 12px;
+  background: #f4d27e;
+  box-shadow: 0 0 40px 14px rgba(244, 210, 126, 0.55);
+}
+
+.apt-plant {
+  position: absolute;
+  right: 36%; bottom: 26%;
+  width: 38px; height: 56px;
+  border-radius: 6px 6px 12px 12px;
+  background: #b0603f;
+}
+
+.apt-plant span,
+.apt-plant span::before,
+.apt-plant span::after {
+  content: "";
+  position: absolute;
+  border-radius: 50% 0 50% 0;
+  background: #4f9e63;
+}
+
+.apt-plant span { left: -10px; top: -46px; width: 42px; height: 50px; }
+.apt-plant span::before { left: 22px; top: 6px; width: 34px; height: 42px; background: #63b878; }
+.apt-plant span::after { left: -20px; top: 14px; width: 26px; height: 34px; background: #3f8a55; }
+
+.apt-family {
+  position: absolute;
+  left: 58%;
+  bottom: 24%;
+  display: flex;
+  gap: 26px;
+  align-items: flex-end;
+}
+
+.apt-man,
+.apt-woman {
+  display: block;
+  width: 24px;
+  height: 76px;
+  border-radius: 10px 10px 4px 4px;
+  position: relative;
+}
+
+.apt-man { background: linear-gradient(180deg, #3d6dc6, #22427f); }
+.apt-woman { background: linear-gradient(180deg, #c9587f, #8c3153); height: 70px; }
+
+.apt-man::before,
+.apt-woman::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  width: 20px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #f0c9a0;
+}
+
+.apartment-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px;
+  padding: 24px;
+  border-radius: 20px;
+  align-self: center;
+}
+
+.apartment-info h2 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.apartment-info p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.apt-stats {
+  display: flex;
+  gap: 16px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.apt-stats b { color: #b7f0ff; }
+
+#aptExitBtn { margin-top: 4px; }
+
+@media (max-width: 720px) {
+  .apartment {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .apartment-info {
+    margin: 10px;
+    padding: 14px 16px;
+    gap: 8px;
+  }
+
+  .apartment-info h2 { font-size: 20px; }
+
+  .planet-action {
+    bottom: 48px;
+    font-size: 11.5px;
+    padding: 6px 12px;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 </style>
 </head>
 <body>
@@ -2482,10 +2804,12 @@ textarea:focus-visible {
         <button id="planetToolNone" class="btn ghost active" type="button" aria-pressed="true" title="Ходить и собирать кристаллы">Руки</button>
         <button id="planetToolTree" class="btn ghost" type="button" aria-pressed="false" title="Рубить деревья и сажать новые (F или клик)">Деревья</button>
         <button id="planetPhoneBtn" class="btn ghost" type="button" aria-pressed="false" title="Телефон: статистика планеты (T)">Телефон</button>
+        <button id="homeBtn" class="btn ghost" type="button" title="Вернуться домой на Землю: взлёт, чёрная дыра, белая дыра в Млечном пути">Домой</button>
         <button id="liftOffBtn" class="btn primary" type="button" title="Взлететь на ракете (нужна построенная ракета)">Взлёт</button>
       </div>
       <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
     </div>
+    <div id="planetAction" class="planet-action hidden" role="status"></div>
     <div id="planetPhone" class="planet-phone hidden" role="dialog" aria-label="Телефон: статистика планеты">
       <div class="phone-frame">
         <div class="phone-notch"></div>
@@ -2523,6 +2847,41 @@ textarea:focus-visible {
 
   <div id="modalRoot" class="modal-root hidden"></div>
   <div id="warp" class="warp" aria-hidden="true"></div>
+
+  <div id="homeCut" class="home-cut hidden" aria-hidden="true">
+    <canvas id="homeCutCanvas"></canvas>
+    <div class="home-cut-caption" id="homeCutCaption"></div>
+  </div>
+
+  <div id="apartment" class="apartment hidden" role="dialog" aria-label="Квартира">
+    <div class="apartment-scene">
+      <div class="apt-wall"></div>
+      <div class="apt-floor"></div>
+      <div class="apt-window"><span class="apt-sun"></span><span class="apt-cloud c1"></span><span class="apt-cloud c2"></span></div>
+      <div class="apt-shelf"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="apt-tv"><span></span></div>
+      <div class="apt-sofa"><span class="apt-blanket"></span></div>
+      <div class="apt-lamp"></div>
+      <div class="apt-plant"><span></span></div>
+      <div class="apt-fridge"><span class="apt-fridge-dot"></span></div>
+      <div class="apt-carpet"></div>
+      <div class="apt-bed"><span class="apt-pillow"></span></div>
+      <div class="apt-family">
+        <span class="apt-man"></span>
+        <span class="apt-woman"></span>
+      </div>
+    </div>
+    <div class="apartment-info glass">
+      <div class="eyebrow">Дом</div>
+      <h2 id="aptTitle">Квартира</h2>
+      <p id="aptText">Ты дома. За окном — Млечный путь, а в кармане — кристаллы и древесина с далёких планет.</p>
+      <div class="apt-stats">
+        <span>Кристаллы: <b id="aptCrystals">0</b></span>
+        <span>Древесина: <b id="aptWood">0</b></span>
+      </div>
+      <button id="aptExitBtn" class="btn primary" type="button">Выйти на улицу</button>
+    </div>
+  </div>
 
   <script>﻿'use strict';
 
@@ -2805,6 +3164,8 @@ library: [],
 modalOpen: false,
 planetGame: null,
 rocketGame: null,
+homeCutscene: null,
+apartmentOpen: false,
 planetKeys: null,
 _lastFocus: null,
 _lastPct: -1,
@@ -2891,6 +3252,17 @@ rocketShield: $('#rocketShield'),
 rocketSpeed: $('#rocketSpeed'),
 rocketHint: $('#rocketHint'),
 exitRocketBtn: $('#exitRocketBtn'),
+homeBtn: $('#homeBtn'),
+planetAction: $('#planetAction'),
+homeCut: $('#homeCut'),
+homeCutCanvas: $('#homeCutCanvas'),
+homeCutCaption: $('#homeCutCaption'),
+apartment: $('#apartment'),
+aptTitle: $('#aptTitle'),
+aptText: $('#aptText'),
+aptCrystals: $('#aptCrystals'),
+aptWood: $('#aptWood'),
+aptExitBtn: $('#aptExitBtn'),
 };
 
 let W = window.innerWidth;
@@ -3058,6 +3430,7 @@ return {
 v: 2,
 id: u.id,
 name: u.name,
+isHome: !!u.isHome,
 type: u.type,
 seed: u.seed,
 createdAt: u.createdAt,
@@ -3159,6 +3532,7 @@ const p = GALAXIES[raw.type];
 const u = {
 id: typeof raw.id === 'string' && raw.id ? raw.id : ('u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
 name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 40) : 'Вселенная',
+isHome: raw.isHome === true,
 type: raw.type,
 seed: isFiniteNum(raw.seed) ? (raw.seed >>> 0) : Math.floor(Math.random() * 0x7fffffff),
 createdAt: isFiniteNum(raw.createdAt) ? raw.createdAt : Date.now(),
@@ -7643,37 +8017,37 @@ const PROGRESS_KEY = 'gigatool-black-hole-universes-progress-v1';
 
 const ROCKET_PARTS = [
 {
-id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [6, 14, 28],
+id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [6, 14, 28], woodCosts: [4, 8, 14],
 bonus: ['Базовый корпус: скорость 300, топливо 100', 'Укреплённый корпус: скорость 380 (+25% топлива)', 'Корпус «Титан»: скорость 460 (+50% топлива)'],
 desc: 'Определяет скорость полёта и запас топлива.',
 },
 {
-id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [5, 12, 24],
+id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [5, 12, 24], woodCosts: [4, 8, 14],
 bonus: ['Ионный двигатель: тяга 1.0', 'Плазменный двигатель: тяга +35%', 'Кварковый двигатель: тяга +80%'],
 desc: 'Разгон и торможение в космосе.',
 },
 {
-id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [5, 12, 24],
+id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [5, 12, 24], woodCosts: [4, 8, 14],
 bonus: ['Щит 1 уровня: +1 броня', 'Щит 2 уровня: +3 брони', 'Щит 3 уровня: +6 брони'],
 desc: 'Поглощает столкновения с астероидами и дырами.',
 },
 {
-id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [4, 10, 20],
+id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [4, 10, 20], woodCosts: [3, 6, 12],
 bonus: ['Стандартный бак: 100 топлива', 'Увеличенный бак: +60 топлива', 'Сверхбак: +150 топлива'],
 desc: 'Запас топлива для манёвров.',
 },
 {
-id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [4, 10, 20],
+id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [4, 10, 20], woodCosts: [3, 6, 12],
 bonus: ['Ручной бур: +1 кристалл за жилу', 'Электрический бур: +2 кристалла', 'Плазменный бур: +3 кристалла'],
 desc: 'Добывает больше кристаллов из жил на поверхности планеты.',
 },
 {
-id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [3, 8, 16],
+id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [3, 8, 16], woodCosts: [2, 5, 10],
 bonus: ['Ручной топор: 4 древесины с дерева', 'Стальной топор: 7 древесины', 'Титановый топор: 12 древесины'],
 desc: 'Сколько древесины даёт одно срубленное дерево.',
 },
 {
-id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [4, 10, 20],
+id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [4, 10, 20], woodCosts: [3, 6, 12],
 bonus: ['Скафандр: обычная скорость', 'Усиленный скафандр: +15% скорости ходьбы', 'Скафандр «Атлас»: +30% скорости'],
 desc: 'Скорость передвижения игрока на планете.',
 },
@@ -7738,6 +8112,7 @@ el.planetToolTree.classList.toggle('active', !!tree);
 el.planetToolTree.setAttribute('aria-pressed', String(!!tree));
 }
 if (el.liftOffBtn) el.liftOffBtn.textContent = playerProgress.built ? 'Взлёт на ракете' : 'Нужна ракета';
+if (el.homeBtn) el.homeBtn.classList.toggle('hidden', !!(app.planetGame && app.planetGame.isEarth));
 }
 
 function addCrystals(n) {
@@ -7768,14 +8143,27 @@ const lvl = playerProgress.parts[id] || 0;
 return lvl >= part.max ? Infinity : part.costs[lvl];
 }
 
-function buyRocketPart(id) {
+function partWoodCost(id) {
+const part = ROCKET_PARTS.find(p => p.id === id);
+if (!part) return Infinity;
+const lvl = playerProgress.parts[id] || 0;
+return lvl >= part.max ? Infinity : (part.woodCosts ? part.woodCosts[lvl] : 0);
+}
+
+function buyRocketPart(id, currency) {
 const part = ROCKET_PARTS.find(p => p.id === id);
 if (!part) return false;
 const lvl = playerProgress.parts[id] || 0;
 if (lvl >= part.max) return false;
-const cost = part.costs[lvl];
+const useWood = currency === 'wood';
+const cost = useWood ? partWoodCost(id) : partCost(id);
+if (useWood) {
+if (playerProgress.wood < cost) return false;
+playerProgress.wood -= cost;
+} else {
 if (playerProgress.crystals < cost) return false;
 playerProgress.crystals -= cost;
+}
 playerProgress.parts[id] = lvl + 1;
 if (!playerProgress.built) playerProgress.built = true;
 savePlayerProgress();
@@ -7788,23 +8176,27 @@ const wallet = '<div class="rocket-wallet"><span>Кристаллы: <b>' + play
 const rows = ROCKET_PARTS.map(part => {
 const lvl = playerProgress.parts[part.id] || 0;
 const cost = partCost(part.id);
+const wcost = partWoodCost(part.id);
 const maxed = lvl >= part.max;
-const next = maxed ? 'Максимум' : 'Улучшить за ' + cost + ' ✦';
 const bonus = maxed ? part.bonus[part.max - 1] : (lvl > 0 ? part.bonus[lvl] : part.bonus[0]);
+const nextC = maxed ? '' : '<button class="btn primary" type="button" data-upgrade="' + part.id + '" data-currency="crystals"' + (playerProgress.crystals < cost ? ' disabled' : '') + '>За ' + cost + ' ✦</button>';
+const nextW = (maxed || !part.woodCosts) ? '' : '<button class="btn wood" type="button" data-upgrade="' + part.id + '" data-currency="wood"' + (playerProgress.wood < wcost ? ' disabled' : '') + '>За ' + wcost + ' 🪵</button>';
 return '<div class="rocket-row">'
 + '<div class="rocket-row-icon">' + part.icon + '</div>'
 + '<div class="rocket-row-info">'
 + '<div class="rocket-row-name">' + esc(part.label) + ' · ур. ' + lvl + '/' + part.max + '</div>'
 + '<div class="rocket-row-desc">' + esc(bonus) + '</div>'
 + '</div>'
-+ '<button class="btn' + (maxed ? ' ghost' : ' primary') + '" type="button" data-upgrade="' + part.id + '"' + (maxed || playerProgress.crystals < cost ? ' disabled' : '') + '>' + esc(next) + '</button>'
++ '<div class="rocket-row-actions">'
++ (maxed ? '<span class="eyebrow">Максимум</span>' : nextC + nextW)
++ '</div>'
 + '</div>';
 }).join('');
 const html = '<div class="modal-head">'
 + '<div>'
 + '<div class="eyebrow">Ангар</div>'
 + '<h2 id="modalTitle">Ракета и экипировка</h2>'
-+ '<p>Собирайте кристаллы на поверхности планет и тратьте их на ракету, двигатель, щит, бак, бур, топор и скафандр. На построенной ракете можно летать по космосу и садиться на планеты.</p>'
++ '<p>Собирайте кристаллы и древесину на поверхности планет: кристаллы — на жилах, древесину — рубя деревья. Стройте ракету, двигатель, щит, бак, бур, топор и скафандр за кристаллы (<b>✦</b>) или за древесину (<b>🪵</b>). На построенной ракете можно летать по космосу и садиться на планеты.</p>'
 + '</div>'
 + '<button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">×</button>'
 + '</div>'
@@ -7823,7 +8215,7 @@ setup(card) {
 card.addEventListener('click', e => {
 const btn = e.target.closest('[data-upgrade]');
 if (!btn) return;
-if (buyRocketPart(btn.dataset.upgrade)) {
+if (buyRocketPart(btn.dataset.upgrade, btn.dataset.currency === 'wood' ? 'wood' : 'crystals')) {
 closeModal();
 renderRocketModal();
 }
@@ -7859,6 +8251,7 @@ return '#' + ch(pa[0] + (pb[0] - pa[0]) * k) + ch(pa[1] + (pb[1] - pa[1]) * k) +
 
 const PLANET_NAMES = ['Аврора', 'Кеплер', 'Титан', 'Лира', 'Вега', 'Орион', 'Мираж', 'Селена', 'Фобос', 'Нова', 'Гелиос', 'Эос', 'Терра', 'Пандора', 'Атлантида', 'Каллисто'];
 function planetDisplayName(b) {
+if (b && typeof b.name === 'string' && b.name) return b.name;
 const seed = hashStr(b.id || 'planet');
 return PLANET_NAMES[seed % PLANET_NAMES.length] + '-' + (10 + (seed % 90));
 }
@@ -7937,6 +8330,11 @@ score: 0,
 wood: 0,
 tools: 'hands',
 phoneOpen: false,
+isEarth: false,
+aptOpen: false,
+arrival: false,
+buildings: null,
+people: null,
 trees,
 saplings: [],
 saplingStock: 0,
@@ -7952,6 +8350,9 @@ if (el.planetPhoneBtn) {
 el.planetPhoneBtn.classList.remove('active');
 el.planetPhoneBtn.setAttribute('aria-pressed', 'false');
 }
+if (el.planetAction) el.planetAction.classList.add('hidden');
+if (el.apartment) el.apartment.classList.add('hidden');
+app.apartmentOpen = false;
 
 if (el.universeUI) el.universeUI.classList.add('hidden');
 if (el.planetUI) el.planetUI.classList.remove('hidden');
@@ -7965,15 +8366,16 @@ if (el.planetGfxMode) el.planetGfxMode.textContent = REALISTIC_GFX ? 'Графи
 if (el.planetHint) el.planetHint.textContent = REALISTIC_GFX
 ? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти'
 : 'WASD / стрелки — идти · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти';
+if (el.homeBtn) el.homeBtn.classList.toggle('hidden', !!b.earth);
 refreshSaplingHud();
 document.title = pname + ' — поверхность планеты';
 updateCursor();
 return true;
 }
 
-function exitPlanetGame() {
+function finishPlanetGame() {
 if (!app.planetGame) return;
-if (app.planetGame.score) addCrystals(app.planetGame.score);
+closeApartment();
 app.planetGame = null;
 if (app.planetKeys) app.planetKeys.clear();
 if (el.planetPhone) el.planetPhone.classList.add('hidden');
@@ -7981,7 +8383,14 @@ if (el.planetPhoneBtn) {
 el.planetPhoneBtn.classList.remove('active');
 el.planetPhoneBtn.setAttribute('aria-pressed', 'false');
 }
+if (el.planetAction) el.planetAction.classList.add('hidden');
 if (el.planetUI) el.planetUI.classList.add('hidden');
+refreshSaplingHud();
+}
+
+function exitPlanetGame() {
+if (!app.planetGame) return;
+finishPlanetGame();
 if (el.universeUI) el.universeUI.classList.remove('hidden');
 const u = activeUniverse();
 if (u) {
@@ -8141,6 +8550,590 @@ return open;
 }
 
 // Взлёт и посадка ракеты, перелёт по космосу.
+// ────────────────────────────────────────────────────────────────
+// Дом: галактика Млечный путь, Земля, кат-сцена через дыры
+// ────────────────────────────────────────────────────────────────
+const WOOD_SELL_RATE = 6;
+const HOME_GALAXY_NAME = 'Млечный путь';
+const HOME_CUT_DURATION = 9.6;
+const HOME_CUT_RISE = 1.6;
+const HOME_CUT_HOLE = 4.0;
+const HOME_CUT_TUNNEL = 5.0;
+const HOME_CUT_WHITE = 7.0;
+
+function earthPalette() {
+return {
+top: '#2f6fd0',
+mid: '#79b5ee',
+low: '#d6ecff',
+groundTop: '#5aa65f',
+groundMid: '#2f6b3a',
+groundDeep: '#16311c',
+tree: '#3f8f4f',
+treeLight: '#a6e68f',
+treeDark: '#245a33',
+mist: '#c3dcff',
+};
+}
+
+function findEarthBody(u) {
+if (!u || !Array.isArray(u.bodies)) return null;
+return u.bodies.find(b => b.earth && !b.dead) || null;
+}
+
+function createEarthPlanet(u, star) {
+if (!star) return null;
+const r = star.radius + 62;
+const ang = 0.6;
+const ux = Math.cos(ang), uy = Math.sin(ang);
+const dir = 1;
+const omega = Math.sqrt(G_CORE * u.gravity * Math.max(0.05, star.mass) / (r * r * r)) * dir;
+const b = {
+id: newBodyId(),
+kind: 'planet',
+matter: 'ordinary',
+x: star.x + ux * r,
+y: star.y + uy * r,
+vx: star.vx - uy * r * omega,
+vy: star.vy + ux * r * omega,
+mass: 0.0014,
+radius: 5.4,
+age: 0,
+life: 0,
+phase: 1.2,
+alpha: 1,
+core: false,
+fixed: false,
+pinned: false,
+orbitGalaxy: star.orbitGalaxy,
+palette: 2,
+aroundStar: star.id,
+orbitR: r,
+orbitPhase: ang,
+orbitDir: dir,
+habitable: true,
+};
+u.bodies.push(b);
+return b;
+}
+
+function addEarthToUniverse(u) {
+if (!u || !Array.isArray(u.bodies)) return null;
+const planets = u.bodies.filter(b => b.kind === 'planet' && b.matter === 'ordinary' && b.aroundStar && !b.dead);
+let earth = planets.find(b => b.habitable && Array.isArray(b.lifeList) && b.lifeList.length) || planets[0] || null;
+if (!earth) {
+const star = u.bodies.find(b => b.kind === 'star' && !b.dead);
+if (star) earth = createEarthPlanet(u, star);
+}
+if (!earth) return null;
+earth.earth = true;
+earth.name = 'Земля';
+earth.palette = 2;
+earth.habitable = true;
+earth.lifeList = [{ id: 'mammal', pop: 6 }, { id: 'bird', pop: 5 }];
+return earth;
+}
+
+// Вселенная-дом «Млечный путь» с планетой Земля создаётся при первом возвращении.
+function ensureHomeUniverse() {
+for (const u of app.library) {
+if (!u.isHome) continue;
+let earth = findEarthBody(u);
+if (!earth) earth = addEarthToUniverse(u);
+if (earth) return { universe: u, earth };
+}
+const u = createNewUniverse({ name: HOME_GALAXY_NAME, type: 'spiral', dominantMatter: 'ordinary', dustAmount: 0.9, galaxyCount: 1 });
+u.isHome = true;
+u.name = HOME_GALAXY_NAME;
+u.timeScale = 0;
+const earth = addEarthToUniverse(u);
+if (!earth) return null;
+app.library.push(u);
+saveLibrary();
+updateLibraryCount();
+return { universe: u, earth };
+}
+
+function startEarthSurface(opts = {}) {
+const home = ensureHomeUniverse();
+if (!home) return false;
+const u = home.universe, earth = home.earth;
+app.activeId = u.id;
+app.mode = 'universe';
+app.selId = null;
+if (!app.library.includes(u)) app.library.push(u);
+if (!startPlanetGame(u, earth)) return false;
+decorateEarthGame(app.planetGame, opts);
+return true;
+}
+
+function earthBuildings() {
+return [
+{ kind: 'market', label: 'Лесопилка', x: -520, w: 250, h: 150, wall: '#e7d8b8', roof: '#a84a3a' },
+{ kind: 'home', label: 'Ваш дом', x: 560, w: 230, h: 175, wall: '#f0e4cc', roof: '#7a3b34' },
+{ kind: 'tower', label: '', x: -1500, w: 170, h: 270, wall: '#8fa6c4' },
+{ kind: 'tower', label: '', x: -2050, w: 190, h: 320, wall: '#a9b7d0' },
+{ kind: 'house', label: '', x: -2600, w: 190, h: 150, wall: '#e8dcc0', roof: '#6b4a30' },
+{ kind: 'tower', label: '', x: 1300, w: 180, h: 300, wall: '#93aac8' },
+{ kind: 'house', label: '', x: 1850, w: 200, h: 155, wall: '#efe2c4', roof: '#8a4a36' },
+{ kind: 'tower', label: '', x: 2400, w: 170, h: 260, wall: '#9cb0cc' },
+{ kind: 'house', label: '', x: 3100, w: 200, h: 150, wall: '#e6d8ba', roof: '#5e4632' },
+];
+}
+
+function earthPeople(seed) {
+const rng = mulberry32(((seed || 1) ^ 0x77aa11) >>> 0);
+const shirts = ['#e0573e', '#3d8d6a', '#e4b44a', '#8a5cc9', '#3d7dc6', '#c9587f', '#5aa3a8', '#d97d3a'];
+const list = [];
+for (let i = 0; i < 18; i++) {
+const homeX = -3400 + i * 400 + (rng() - 0.5) * 150;
+list.push({
+homeX,
+x: homeX,
+phase: rng() * TAU,
+speed: 0.24 + rng() * 0.24,
+amp: 90 + rng() * 200,
+dir: 1,
+shirt: shirts[i % shirts.length],
+pants: rng() < 0.5 ? '#22314f' : '#3c3f4e',
+hair: rng() < 0.5 ? '#2b1d16' : (rng() < 0.5 ? '#7a5230' : '#c9a45c'),
+skin: rng() < 0.5 ? '#f0c9a0' : '#d9a777',
+scale: 0.86 + rng() * 0.2,
+});
+}
+return list;
+}
+
+function decorateEarthGame(g, opts = {}) {
+if (!g) return;
+g.isEarth = true;
+g.name = 'Земля';
+g.kindLabel = 'Планета Земля';
+g.c1 = '#bfe3ff';
+g.c2 = '#4c9f63';
+g.pal = earthPalette();
+g.gravity = 0.86;
+g.wood = playerProgress.wood || 0;
+g.buildings = earthBuildings();
+g.people = earthPeople(g.seed);
+g.aptOpen = false;
+g.arrival = opts.arrival ? true : false;
+g._toast = null;
+if (el.planetHudName) el.planetHudName.textContent = 'Земля';
+if (el.planetHudType) el.planetHudType.textContent = 'Планета Земля · поверхность';
+if (el.planetHudSpecies) el.planetHudSpecies.textContent = 'Люди, дома и лесопилка · E — войти или продать';
+if (el.planetWood) el.planetWood.textContent = String(g.wood);
+if (el.planetHint) el.planetHint.textContent = 'WASD / стрелки — идти · E — войти в квартиру или продать древесину · F — рубить/сажать дерево · T — телефон · Esc — в космос';
+if (el.homeBtn) el.homeBtn.classList.add('hidden');
+refreshRocketUI();
+document.title = 'Земля — НАЧАЛО';
+}
+
+// ── Взаимодействие на Земле ─────────────────────────────────────
+function nearestEarthBuilding(g) {
+if (!g || !g.isEarth || !Array.isArray(g.buildings)) return null;
+let best = null, bd = Infinity;
+for (const b of g.buildings) {
+const d = Math.abs(g.player.x - b.x);
+if (d < b.w / 2 + 55 && d < bd) { bd = d; best = b; }
+}
+return best;
+}
+
+function planetActionPrompt(g) {
+if (!g || !g.isEarth || g.aptOpen || g.arrival) return '';
+const b = nearestEarthBuilding(g);
+if (!b) return '';
+if (b.kind === 'market') {
+const w = Math.floor(playerProgress.wood || 0);
+return w > 0 ? 'E — продать древесину (' + w + ' шт. по ' + WOOD_SELL_RATE + ' ✦)' : 'Лесопилка: древесины нет — нарубите деревья';
+}
+if (b.kind === 'home') return 'E — войти в квартиру';
+return '';
+}
+
+function planetInteract() {
+const g = app.planetGame;
+if (!g || !g.isEarth) return false;
+if (g.aptOpen) { closeApartment(); return true; }
+if (g.phoneOpen || g.arrival) return false;
+const b = nearestEarthBuilding(g);
+if (!b) return false;
+if (b.kind === 'market') return sellWoodAtMarket(g);
+if (b.kind === 'home') { openApartment(g, false); return true; }
+return false;
+}
+
+function sellWoodAtMarket(g) {
+const w = Math.floor(playerProgress.wood || 0);
+if (w <= 0) {
+g._toast = { text: 'Лесопилка: древесины нет — нарубите деревья', until: g.time + 2.4 };
+return false;
+}
+const gain = w * WOOD_SELL_RATE;
+playerProgress.wood = 0;
+g.wood = 0;
+addCrystals(gain);
+if (el.planetWood) el.planetWood.textContent = '0';
+g._toast = { text: 'Продано древесины: ' + w + ' → +' + gain + ' ✦', until: g.time + 2.8 };
+refreshPlanetPhone();
+return true;
+}
+
+function openApartment(g, first) {
+const gg = g || app.planetGame;
+if (!gg) return false;
+gg.aptOpen = true;
+app.apartmentOpen = true;
+if (app.planetKeys) app.planetKeys.clear();
+if (el.aptCrystals) el.aptCrystals.textContent = String(playerProgress.crystals);
+if (el.aptWood) el.aptWood.textContent = String(playerProgress.wood);
+if (el.aptTitle) el.aptTitle.textContent = 'Ваша квартира';
+if (el.aptText) el.aptText.textContent = first
+? 'Вы дома — вот ваша квартира. За окном шумит земной город, на полке стоят сувениры с далёких планет. Здесь можно передохнуть, а потом снова выйти на улицу.'
+: 'Вы снова дома. За окном — Земля и её люди, а в кармане — кристаллы и древесина с далёких планет.';
+if (el.apartment) el.apartment.classList.remove('hidden');
+if (el.planetAction) el.planetAction.classList.add('hidden');
+if (el.aptExitBtn) el.aptExitBtn.focus();
+return true;
+}
+
+function closeApartment() {
+const g = app.planetGame;
+if (g) {
+g.aptOpen = false;
+if (app.planetKeys) app.planetKeys.clear();
+}
+app.apartmentOpen = false;
+if (el.apartment) el.apartment.classList.add('hidden');
+if (el.aptExitBtn) el.aptExitBtn.blur();
+}
+
+// ── Отрисовка Земли ─────────────────────────────────────────────
+function drawEarthBuildings(g, cam, baseY) {
+for (const b of g.buildings || []) {
+const sx = b.x - cam;
+if (sx < -420 || sx > W + 420) continue;
+const gy = baseY + planetTerrainY(g.seed, b.x);
+const x0 = sx - b.w / 2, top = gy - b.h;
+const wall = ctx.createLinearGradient(x0, top, x0 + b.w, gy);
+wall.addColorStop(0, b.wall || '#dfd5c2');
+wall.addColorStop(1, mixHex(b.wall || '#dfd5c2', '#3a3b52', 0.32));
+ctx.fillStyle = wall;
+ctx.fillRect(x0, top, b.w, b.h);
+// Крыша
+ctx.fillStyle = b.roof || '#7a3b34';
+if (b.kind === 'tower') {
+ctx.fillRect(x0 - 5, top - 12, b.w + 10, 14);
+ctx.fillRect(sx - 3, top - 36, 6, 26);
+} else {
+ctx.beginPath();
+ctx.moveTo(x0 - 10, top);
+ctx.lineTo(sx, top - (b.kind === 'market' ? 46 : 54));
+ctx.lineTo(x0 + b.w + 10, top);
+ctx.closePath();
+ctx.fill();
+}
+// Окна
+const cols = Math.max(2, Math.floor(b.w / 44));
+const rows = Math.max(1, Math.floor((b.h - 60) / 50));
+const cw = b.w / cols;
+const doorCol = Math.floor(cols / 2);
+for (let r = 0; r < rows; r++) {
+for (let c = 0; c < cols; c++) {
+if ((b.kind === 'home' || b.kind === 'market') && r === rows - 1 && c === doorCol) continue;
+const wx = x0 + c * cw + cw * 0.24;
+const wy = top + 16 + r * 50;
+ctx.fillStyle = (r + c) % 3 === 0 ? 'rgba(255, 226, 150, 0.88)' : 'rgba(150, 195, 235, 0.72)';
+ctx.fillRect(wx, wy, cw * 0.52, 28);
+ctx.strokeStyle = 'rgba(30, 36, 60, 0.35)';
+ctx.lineWidth = 2;
+ctx.strokeRect(wx, wy, cw * 0.52, 28);
+}
+}
+if (b.kind === 'home' || b.kind === 'market') {
+// Дверь
+const dw = 34, dh = 56;
+const dx = sx - dw / 2, dy = gy - dh;
+ctx.fillStyle = '#5a3a24';
+ctx.beginPath();
+if (typeof ctx.roundRect === 'function') ctx.roundRect(dx, dy, dw, dh, 6); else ctx.rect(dx, dy, dw, dh);
+ctx.fill();
+ctx.fillStyle = '#d9b36a';
+ctx.beginPath(); ctx.arc(dx + dw - 8, dy + dh * 0.52, 2.6, 0, TAU); ctx.fill();
+if (b.label) {
+ctx.font = '600 15px "Segoe UI", sans-serif';
+ctx.textAlign = 'center';
+const tw = ctx.measureText(b.label).width + 20;
+ctx.fillStyle = 'rgba(10, 14, 30, 0.78)';
+ctx.beginPath();
+if (typeof ctx.roundRect === 'function') ctx.roundRect(sx - tw / 2, dy - 38, tw, 26, 8); else ctx.rect(sx - tw / 2, dy - 38, tw, 26);
+ctx.fill();
+ctx.fillStyle = '#ffe9b0';
+ctx.fillText(b.label, sx, dy - 19);
+ctx.textAlign = 'left';
+}
+}
+}
+}
+
+function drawEarthPerson(g, pp, baseY, t) {
+const sx = pp.x - g.camX;
+if (sx < -70 || sx > W + 70) return;
+const gy = baseY + planetTerrainY(g.seed, pp.x);
+const stride = Math.sin(t * 6 * pp.speed + pp.phase) * 0.8;
+ctx.save();
+ctx.translate(sx, gy);
+ctx.scale((pp.dir >= 0 ? 1 : -1) * pp.scale, pp.scale);
+ctx.fillStyle = 'rgba(0,0,0,0.25)';
+ctx.beginPath(); ctx.ellipse(0, 1, 14, 4, 0, 0, TAU); ctx.fill();
+ctx.strokeStyle = pp.pants;
+ctx.lineWidth = 6;
+ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(-3, -20); ctx.lineTo(-3 - stride * 8, 0); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(3, -20); ctx.lineTo(3 + stride * 8, 0); ctx.stroke();
+ctx.fillStyle = pp.shirt;
+ctx.beginPath();
+if (typeof ctx.roundRect === 'function') ctx.roundRect(-9, -42, 18, 24, 6); else ctx.rect(-9, -42, 18, 24);
+ctx.fill();
+ctx.strokeStyle = pp.shirt;
+ctx.lineWidth = 5;
+ctx.beginPath(); ctx.moveTo(4, -38); ctx.lineTo(10 + stride * 5, -26); ctx.stroke();
+ctx.fillStyle = pp.skin;
+ctx.beginPath(); ctx.arc(0, -50, 8, 0, TAU); ctx.fill();
+ctx.fillStyle = pp.hair;
+ctx.beginPath(); ctx.arc(0, -52, 8, Math.PI, TAU); ctx.fill();
+ctx.restore();
+}
+
+// ── Кат-сцена «Домой» ─────────────────────────────────────────
+function resizeHomeCutCanvas() {
+const cv = el.homeCutCanvas;
+if (!cv) return;
+const w = Math.max(1, Math.round(W * DPR)), h = Math.max(1, Math.round(H * DPR));
+if (cv.width !== w) cv.width = w;
+if (cv.height !== h) cv.height = h;
+}
+
+function drawCutRocket(cc, x, y, scale, angle, flame) {
+cc.save();
+cc.translate(x, y);
+cc.rotate(angle + Math.PI / 2);
+cc.scale(scale, scale);
+cc.fillStyle = '#dfe8f5';
+cc.beginPath(); cc.moveTo(0, -22); cc.lineTo(10, 5); cc.lineTo(-10, 5); cc.closePath(); cc.fill();
+cc.fillStyle = '#7fb8ff';
+cc.beginPath(); cc.ellipse(0, -5, 4, 4, 0, 0, TAU); cc.fill();
+cc.fillStyle = '#e0573e';
+cc.beginPath(); cc.moveTo(-10, 7); cc.lineTo(-16, 17); cc.lineTo(-7, 12); cc.closePath(); cc.fill();
+cc.beginPath(); cc.moveTo(10, 7); cc.lineTo(16, 17); cc.lineTo(7, 12); cc.closePath(); cc.fill();
+if (flame) {
+const fl = 22 + Math.random() * 12;
+cc.fillStyle = '#ffb347';
+cc.beginPath(); cc.moveTo(-5, 12); cc.lineTo(0, 12 + fl); cc.lineTo(5, 12); cc.closePath(); cc.fill();
+cc.fillStyle = '#fff3c4';
+cc.beginPath(); cc.moveTo(-2.4, 12); cc.lineTo(0, 12 + fl * 0.5); cc.lineTo(2.4, 12); cc.closePath(); cc.fill();
+}
+cc.restore();
+}
+
+function startHomeCutscene() {
+if (!app.planetGame || app.planetGame.isEarth || app.homeCutscene) return false;
+const from = app.planetGame.name || 'планеты';
+const c2 = app.planetGame.c2 || '#4c9f63';
+finishPlanetGame();
+app.homeCutscene = { t: 0, from, c2, caption: null };
+if (el.homeCut) el.homeCut.classList.remove('hidden');
+resizeHomeCutCanvas();
+if (el.homeCutCaption) el.homeCutCaption.textContent = '';
+updateCursor();
+return true;
+}
+
+function updateHomeCutscene(dt) {
+const c = app.homeCutscene;
+if (!c) return;
+c.t += dt;
+if (c.t >= HOME_CUT_DURATION) finishHomeCutscene();
+}
+
+function finishHomeCutscene() {
+if (app.homeCutscene) {
+app.homeCutscene = null;
+if (el.homeCut) el.homeCut.classList.add('hidden');
+}
+startEarthSurface({ arrival: true });
+}
+
+function renderHomeCutscene(now) {
+const c = app.homeCutscene;
+const cv = el.homeCutCanvas;
+if (!c || !cv) return;
+resizeHomeCutCanvas();
+const cc = cv.getContext('2d');
+const w = W, h = H;
+cc.setTransform(DPR, 0, 0, DPR, 0, 0);
+cc.clearRect(0, 0, w, h);
+const bg = cc.createLinearGradient(0, 0, 0, h);
+bg.addColorStop(0, '#04050e');
+bg.addColorStop(1, '#0a0716');
+cc.fillStyle = bg;
+cc.fillRect(0, 0, w, h);
+for (let i = 0; i < 150; i++) {
+const sx = jitter(i * 3.1 + 0.7) * w;
+const sy = jitter(i * 7.3 + 1.9) * h;
+const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(now * (0.7 + jitter(i) * 1.6) + i));
+cc.fillStyle = 'rgba(220,235,255,' + ((0.2 + 0.5 * jitter(i * 2.1)) * tw).toFixed(3) + ')';
+cc.beginPath(); cc.arc(sx, sy, 0.6 + jitter(i * 5.3) * 1.5, 0, TAU); cc.fill();
+}
+const t = c.t;
+const cx = w / 2, cy = h / 2;
+const setCaption = txt => {
+if (c.caption === txt) return;
+c.caption = txt;
+if (el.homeCutCaption) {
+el.homeCutCaption.textContent = txt;
+}
+};
+
+if (t < HOME_CUT_RISE) {
+const k = t / HOME_CUT_RISE;
+const pr = Math.max(w, h) * 0.62;
+const py = h + pr - 250 + k * 130;
+const pg = cc.createRadialGradient(cx - 160, py - 320, 60, cx, py, pr);
+pg.addColorStop(0, mixHex(c.c2, '#ffffff', 0.45));
+pg.addColorStop(0.6, c.c2);
+pg.addColorStop(1, mixHex(c.c2, '#04050e', 0.78));
+cc.fillStyle = pg;
+cc.beginPath(); cc.arc(cx, py, pr, 0, TAU); cc.fill();
+const ry = h * 0.8 - k * h * 0.55;
+drawCutRocket(cc, cx, ry, 1.7 + k * 0.4, -Math.PI / 2, true);
+setCaption('Взлёт с планеты «' + c.from + '»');
+} else if (t < HOME_CUT_HOLE) {
+const k = (t - HOME_CUT_RISE) / (HOME_CUT_HOLE - HOME_CUT_RISE);
+const R = 16 + k * 120;
+const glow = cc.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.4);
+glow.addColorStop(0, 'rgba(120, 180, 255, 0.5)');
+glow.addColorStop(0.5, 'rgba(140, 90, 255, 0.18)');
+glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+cc.fillStyle = glow;
+cc.beginPath(); cc.arc(cx, cy, R * 2.4, 0, TAU); cc.fill();
+for (let i = 0; i < 3; i++) {
+cc.strokeStyle = 'rgba(255, 200, 130, ' + (0.55 - i * 0.15) + ')';
+cc.lineWidth = 3;
+cc.beginPath();
+cc.ellipse(cx, cy, R * (1.35 + i * 0.22), R * (0.42 + i * 0.08), -0.35 + now * 0.3, 0, TAU);
+cc.stroke();
+}
+cc.fillStyle = '#000';
+cc.beginPath(); cc.arc(cx, cy, R, 0, TAU); cc.fill();
+const rk = clamp(k * 1.25, 0, 1);
+const rx = cx - 260 * (1 - rk);
+const ry = cy + 240 * (1 - rk);
+const sc = Math.max(0.16, 1.7 - rk * 1.5);
+drawCutRocket(cc, rx, ry, sc, Math.atan2(cy - ry, cx - rx), true);
+setCaption(k < 0.5 ? 'Перед ракетой открывается чёрная дыра…' : 'Ракета уходит за горизонт событий');
+} else if (t < HOME_CUT_TUNNEL) {
+const k = (t - HOME_CUT_HOLE) / (HOME_CUT_TUNNEL - HOME_CUT_HOLE);
+const maxD = Math.hypot(w, h) * 0.56;
+for (let i = 0; i < 90; i++) {
+const a = jitter(i * 1.7 + 0.3) * TAU;
+const sp = 0.3 + jitter(i * 2.9 + 0.9);
+const d0 = ((jitter(i * 4.1 + 1.3) + k * (1.6 + sp)) % 1) * maxD;
+const d1 = d0 + 70 + sp * 90;
+cc.strokeStyle = 'rgba(190, 230, 255, ' + (0.25 + 0.55 * sp) + ')';
+cc.lineWidth = 1 + sp * 1.6;
+cc.beginPath();
+cc.moveTo(cx + Math.cos(a) * d0, cy + Math.sin(a) * d0);
+cc.lineTo(cx + Math.cos(a) * d1, cy + Math.sin(a) * d1);
+cc.stroke();
+}
+cc.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.35 * Math.sin(k * Math.PI)) + ')';
+cc.beginPath(); cc.arc(cx, cy, 26, 0, TAU); cc.fill();
+setCaption('Сквозь червоточину — в другую галактику…');
+} else if (t < HOME_CUT_WHITE) {
+const k = (t - HOME_CUT_TUNNEL) / (HOME_CUT_WHITE - HOME_CUT_TUNNEL);
+// Спиральная галактика на фоне
+cc.save();
+cc.translate(cx, cy);
+cc.rotate(now * 0.05);
+for (let arm = 0; arm < 2; arm++) {
+for (let i = 0; i < 40; i++) {
+const rr = 60 + i * 9;
+const th = arm * Math.PI + i * 0.11;
+cc.fillStyle = 'rgba(' + (150 + i) + ', ' + (190 + i) + ', 255, ' + (0.12 + i * 0.004) + ')';
+cc.beginPath(); cc.arc(Math.cos(th) * rr, Math.sin(th) * rr * 0.55, 5 + i * 0.14, 0, TAU); cc.fill();
+}
+}
+cc.restore();
+const R = 110 - k * 20;
+const glow = cc.createRadialGradient(cx, cy, 2, cx, cy, R * 2.4);
+glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+glow.addColorStop(0.3, 'rgba(200, 240, 255, 0.6)');
+glow.addColorStop(0.7, 'rgba(90, 180, 255, 0.18)');
+glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+cc.fillStyle = glow;
+cc.beginPath(); cc.arc(cx, cy, R * 2.4, 0, TAU); cc.fill();
+cc.fillStyle = '#ffffff';
+cc.beginPath(); cc.arc(cx, cy, R * 0.5, 0, TAU); cc.fill();
+for (let i = 0; i < 3; i++) {
+cc.strokeStyle = 'rgba(120, 200, 255, ' + (0.6 - i * 0.15) + ')';
+cc.lineWidth = 4;
+cc.beginPath();
+cc.ellipse(cx, cy, R * (1.1 + i * 0.26), R * (0.34 + i * 0.09), 0.3 + now * 0.35, 0, TAU);
+cc.stroke();
+}
+const rk = clamp(k * 1.3, 0, 1);
+const rx = cx + rk * 300;
+const ry = cy - rk * 150;
+drawCutRocket(cc, rx, ry, 0.5 + rk * 0.9, Math.atan2(-150, 300), false);
+setCaption('Белая дыра · галактика Млечный путь');
+} else {
+const k = clamp((t - HOME_CUT_WHITE) / (HOME_CUT_DURATION - HOME_CUT_WHITE), 0, 1);
+const R = 80 + k * Math.max(w, h) * 0.42;
+const ex = cx, ey = cy + 40 + k * 60;
+const eg = cc.createRadialGradient(ex - R * 0.35, ey - R * 0.35, R * 0.1, ex, ey, R);
+eg.addColorStop(0, '#8fd4ff');
+eg.addColorStop(0.55, '#2f6fd0');
+eg.addColorStop(1, '#0b2c66');
+cc.fillStyle = eg;
+cc.beginPath(); cc.arc(ex, ey, R, 0, TAU); cc.fill();
+cc.save();
+cc.beginPath(); cc.arc(ex, ey, R, 0, TAU); cc.clip();
+for (let i = 0; i < 14; i++) {
+const a = jitter(i * 3.7 + 1) * TAU;
+const d = jitter(i * 5.1 + 2) * R * 0.8;
+cc.fillStyle = i % 3 === 0 ? 'rgba(110, 190, 120, 0.85)' : 'rgba(70, 150, 95, 0.8)';
+cc.beginPath();
+cc.ellipse(ex + Math.cos(a) * d, ey + Math.sin(a) * d, R * (0.1 + jitter(i * 2.3) * 0.14), R * (0.07 + jitter(i * 4.9) * 0.1), a, 0, TAU);
+cc.fill();
+}
+for (let i = 0; i < 10; i++) {
+const a = jitter(i * 6.3 + 3) * TAU + now * 0.05;
+const d = jitter(i * 2.9 + 5) * R * 0.85;
+cc.fillStyle = 'rgba(255,255,255,0.5)';
+cc.beginPath();
+cc.ellipse(ex + Math.cos(a) * d, ey + Math.sin(a) * d, R * (0.08 + jitter(i * 1.7) * 0.1), R * (0.03 + jitter(i * 3.3) * 0.04), a, 0, TAU);
+cc.fill();
+}
+cc.restore();
+const ag = cc.createRadialGradient(ex, ey, R * 0.96, ex, ey, R * 1.12);
+ag.addColorStop(0, 'rgba(130, 200, 255, 0.55)');
+ag.addColorStop(1, 'rgba(130, 200, 255, 0)');
+cc.fillStyle = ag;
+cc.beginPath(); cc.arc(ex, ey, R * 1.12, 0, TAU); cc.fill();
+const rk = clamp(k * 1.15, 0, 1);
+const rx = cx - 340 * (1 - rk) + 30;
+const ry = cy - 240 * (1 - rk);
+drawCutRocket(cc, rx, ry, Math.max(0.4, 1.4 - rk * 0.8), Math.atan2(120, 300), true);
+if (k > 0.9) {
+cc.fillStyle = 'rgba(255,255,255,' + (((k - 0.9) / 0.1) * 0.6).toFixed(3) + ')';
+cc.fillRect(0, 0, w, h);
+}
+setCaption('Планета Земля · ваш дом');
+}
+}
+
 function launchRocketFromPlanet() {
 if (!app.planetGame) return false;
 if (!playerProgress.built) return false;
@@ -8401,8 +9394,18 @@ function updatePlanetGame(dt) {
 const g = app.planetGame;
 if (!g) return;
 g.time += dt;
-const keys = g.phoneOpen ? PLANET_PHONE_KEYS : (app.planetKeys || (app.planetKeys = new Set()));
+if (g.aptOpen) return;
+const keys = (g.phoneOpen || g.arrival) ? PLANET_PHONE_KEYS : (app.planetKeys || (app.planetKeys = new Set()));
 const p = g.player;
+// Подсказка действий на Земле.
+if (el.planetAction) {
+const prompt = (g._toast && g.time < g._toast.until) ? g._toast.text : planetActionPrompt(g);
+if (g._actionPrompt !== prompt) {
+g._actionPrompt = prompt;
+el.planetAction.textContent = prompt;
+el.planetAction.classList.toggle('hidden', !prompt);
+}
+}
 const left = keys.has('KeyA') || keys.has('ArrowLeft');
 const right = keys.has('KeyD') || keys.has('ArrowRight');
 const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -8414,6 +9417,23 @@ const target = dir * maxV;
 const accel = p.onGround ? 2600 : 1400;
 if (p.vx < target) p.vx = Math.min(target, p.vx + accel * dt);
 else if (p.vx > target) p.vx = Math.max(target, p.vx - accel * dt);
+// Прибытие домой после кат-сцены: человечек сам идёт к своему дому и заходит в квартиру.
+if (g.arrival) {
+const homeB = Array.isArray(g.buildings) ? g.buildings.find(b => b.kind === 'home') : null;
+if (homeB) {
+const dxh = homeB.x - p.x;
+p.facing = dxh >= 0 ? 1 : -1;
+p.vx = clamp(dxh * 4, -240, 240);
+if (Math.abs(dxh) < 26) {
+p.vx = 0;
+g.arrival = false;
+openApartment(g, true);
+return;
+}
+} else {
+g.arrival = false;
+}
+}
 const jumpHeld = keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp');
 if (jumpHeld && p.onGround) { p.vy = -590 * g.gravity; p.onGround = false; }
 // Инструмент «Деревья»: F / рубить ближайшее дерево или сажать новое.
@@ -8448,7 +9468,8 @@ p.walk += dt * (p.onGround ? (1 + Math.abs(p.vx) * 0.012) : 0.4);
 const targetCam = p.x - W * 0.42;
 g.camX += (targetCam - g.camX) * Math.min(1, dt * 5);
 
-// Сбор кристаллов рядом с игроком.
+// Сбор кристаллов рядом с игроком (на Земле кристаллов нет).
+if (!g.isEarth) {
 const drillK = rocketStats().drill || 1;
 for (let cell = Math.floor((p.x - 40) / CRYSTAL_CELL); cell <= Math.floor((p.x + 40) / CRYSTAL_CELL); cell++) {
 if (g.collected.has(cell)) continue;
@@ -8459,6 +9480,15 @@ if (Math.abs(p.x - wx) < 26 && Math.abs((p.y - 22) - cy) < 55) {
 g.collected.add(cell);
 g.score += drillK;
 addCrystals(drillK);
+}
+}
+}
+
+// Люди на Земле гуляют по своим делам.
+if (Array.isArray(g.people)) {
+for (const pp of g.people) {
+pp.x = pp.homeX + Math.sin(g.time * pp.speed + pp.phase) * pp.amp;
+pp.dir = Math.cos(g.time * pp.speed + pp.phase) >= 0 ? 1 : -1;
 }
 }
 
@@ -8898,8 +9928,10 @@ drawPlanetRidge(g, cam * 0.48, baseY - 24, H * 0.14, 0.007, mixHex(pal.mist, pal
 
 drawPlanetGround(g, cam, baseY);
 drawPlanetTrees(g, cam, baseY);
+if (g.isEarth) drawEarthBuildings(g, cam, baseY);
 for (const cr of g.creatures || []) drawPlanetCreature(g, cr, baseY, t);
-drawPlanetCrystals(g, cam, baseY, t);
+if (g.isEarth) for (const pp of g.people || []) drawEarthPerson(g, pp, baseY, t);
+if (!g.isEarth) drawPlanetCrystals(g, cam, baseY, t);
 drawPlanetPlayer(g, baseY);
 
 if (real) {
@@ -9683,6 +10715,17 @@ return true;
 setPlanetTool(tool) { setPlanetTool(tool); return app.planetGame ? app.planetGame.tools : null; },
 togglePhone(force) { return togglePlanetPhone(force); },
 planetRows() { return app.planetGame ? planetPhoneRows(app.planetGame) : []; },
+startHomeCutscene,
+finishHomeCutscene,
+startEarthSurface,
+homeInfo() {
+const h = ensureHomeUniverse();
+return h ? { universeId: h.universe.id, earthId: h.earth.id } : null;
+},
+planetInteract,
+openApartment,
+closeApartment,
+sellWood() { return app.planetGame ? sellWoodAtMarket(app.planetGame) : false; },
 tryLandRocket,
 REALISTIC_GFX,
 stepPlanet(dt) { updatePlanetGame(dt); },
@@ -10348,6 +11391,20 @@ first.focus();
 }
 
 function onKeyDown(e) {
+if (app.homeCutscene) {
+if (e.code === 'Space' || e.code === 'Enter' || e.key === 'Escape') {
+e.preventDefault();
+finishHomeCutscene();
+}
+return;
+}
+if (app.apartmentOpen) {
+if (e.key === 'Escape') {
+e.preventDefault();
+closeApartment();
+}
+return;
+}
 if (app.rocketGame) {
 if (e.key === 'Escape') {
 e.preventDefault();
@@ -10367,6 +11424,10 @@ return;
 if (app.planetGame) {
 if (e.key === 'Escape') {
 e.preventDefault();
+if (app.planetGame.aptOpen) {
+closeApartment();
+return;
+}
 if (app.planetGame.phoneOpen) {
 togglePlanetPhone(false);
 return;
@@ -10377,6 +11438,11 @@ return;
 if (e.code === 'KeyT') {
 e.preventDefault();
 if (!e.repeat) togglePlanetPhone();
+return;
+}
+if (e.code === 'KeyE' && !e.repeat) {
+e.preventDefault();
+if (app.planetGame.isEarth) planetInteract();
 return;
 }
 if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
@@ -10518,11 +11584,15 @@ saveLibrary();
 }
 });
 if (el.exitPlanetBtn) el.exitPlanetBtn.addEventListener('click', () => exitPlanetGame());
+if (el.homeBtn) el.homeBtn.addEventListener('click', () => startHomeCutscene());
+if (el.aptExitBtn) el.aptExitBtn.addEventListener('click', () => closeApartment());
+if (el.homeCut) el.homeCut.addEventListener('click', () => finishHomeCutscene());
 if (el.exitRocketBtn) el.exitRocketBtn.addEventListener('click', () => exitRocketGame());
 if (el.liftOffBtn) el.liftOffBtn.addEventListener('click', () => launchRocketFromPlanet());
 if (el.planetToolNone) el.planetToolNone.addEventListener('click', () => setPlanetTool('hands'));
 if (el.planetToolTree) el.planetToolTree.addEventListener('click', () => setPlanetTool('tree'));
 if (el.planetPhoneBtn) el.planetPhoneBtn.addEventListener('click', () => togglePlanetPhone());
+if (el.planetAction) el.planetAction.addEventListener('click', () => planetInteract());
 if (el.rocketBtnMenu) el.rocketBtnMenu.addEventListener('click', () => openRocketModal());
 
 canvas.addEventListener('pointerdown', onCanvasPointerDown);
@@ -10666,6 +11736,13 @@ function loop(ts) {
 const now = ts / 1000;
 const dt = app._lastFrameAt ? clamp(now - app._lastFrameAt, 0.001, 0.085) : 0.016;
 app._lastFrameAt = now;
+
+if (app.homeCutscene) {
+updateHomeCutscene(dt);
+renderHomeCutscene(now);
+requestAnimationFrame(loop);
+return;
+}
 
 if (app.rocketGame) {
 updateRocketGame(dt);
