@@ -4437,6 +4437,7 @@ if (REALISTIC_GFX && type === 'planet') {
 drawRealisticPlanet(u, b, now, c1, c2, alpha);
 if (Array.isArray(b.lifeList) && b.lifeList.length) drawPlanetLife(b, now, alpha);
 ctx.restore();
+ctx.restore();
 return;
 }
 
@@ -4661,6 +4662,11 @@ ctx.save();
 ctx.beginPath();
 ctx.arc(0, 0, r * 0.995, 0, TAU);
 ctx.clip();
+// Тканевая фактура поверхности, чтобы планета не выглядела плоским градиентом.
+ctx.globalAlpha = alpha * 0.4;
+ctx.fillStyle = clothPattern(c1, c2, 1);
+ctx.fillRect(-r - 1, -r - 1, r * 2 + 2, r * 2 + 2);
+ctx.globalAlpha = alpha;
 for (let i = 0; i < 7; i++) {
 const ang = jitter(seed + i * 2.7) * TAU;
 const rad = Math.sqrt(jitter(seed + i * 5.1)) * r * 0.82;
