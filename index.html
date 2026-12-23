@@ -2329,17 +2329,6 @@ textarea:focus-visible {
 }
 
 /* ── Ангар: постройка из древесины ─────────────────────────────── */
-.btn.wood {
-  border-color: rgba(255, 200, 120, 0.42);
-  background: rgba(255, 190, 110, 0.14);
-  color: #ffe2b4;
-}
-
-.btn.wood:hover {
-  background: rgba(255, 190, 110, 0.24);
-  color: #fff3dd;
-}
-
 .rocket-row-actions {
   display: flex;
   flex-direction: column;
@@ -8017,37 +8006,37 @@ const PROGRESS_KEY = 'gigatool-black-hole-universes-progress-v1';
 
 const ROCKET_PARTS = [
 {
-id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [6, 14, 28], woodCosts: [4, 8, 14],
+id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [6, 14, 28],
 bonus: ['Базовый корпус: скорость 300, топливо 100', 'Укреплённый корпус: скорость 380 (+25% топлива)', 'Корпус «Титан»: скорость 460 (+50% топлива)'],
 desc: 'Определяет скорость полёта и запас топлива.',
 },
 {
-id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [5, 12, 24], woodCosts: [4, 8, 14],
+id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [5, 12, 24],
 bonus: ['Ионный двигатель: тяга 1.0', 'Плазменный двигатель: тяга +35%', 'Кварковый двигатель: тяга +80%'],
 desc: 'Разгон и торможение в космосе.',
 },
 {
-id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [5, 12, 24], woodCosts: [4, 8, 14],
+id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [5, 12, 24],
 bonus: ['Щит 1 уровня: +1 броня', 'Щит 2 уровня: +3 брони', 'Щит 3 уровня: +6 брони'],
 desc: 'Поглощает столкновения с астероидами и дырами.',
 },
 {
-id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [4, 10, 20], woodCosts: [3, 6, 12],
+id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [4, 10, 20],
 bonus: ['Стандартный бак: 100 топлива', 'Увеличенный бак: +60 топлива', 'Сверхбак: +150 топлива'],
 desc: 'Запас топлива для манёвров.',
 },
 {
-id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [4, 10, 20], woodCosts: [3, 6, 12],
+id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [4, 10, 20],
 bonus: ['Ручной бур: +1 кристалл за жилу', 'Электрический бур: +2 кристалла', 'Плазменный бур: +3 кристалла'],
 desc: 'Добывает больше кристаллов из жил на поверхности планеты.',
 },
 {
-id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [3, 8, 16], woodCosts: [2, 5, 10],
+id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [3, 8, 16],
 bonus: ['Ручной топор: 4 древесины с дерева', 'Стальной топор: 7 древесины', 'Титановый топор: 12 древесины'],
 desc: 'Сколько древесины даёт одно срубленное дерево.',
 },
 {
-id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [4, 10, 20], woodCosts: [3, 6, 12],
+id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [4, 10, 20],
 bonus: ['Скафандр: обычная скорость', 'Усиленный скафандр: +15% скорости ходьбы', 'Скафандр «Атлас»: +30% скорости'],
 desc: 'Скорость передвижения игрока на планете.',
 },
@@ -8143,27 +8132,14 @@ const lvl = playerProgress.parts[id] || 0;
 return lvl >= part.max ? Infinity : part.costs[lvl];
 }
 
-function partWoodCost(id) {
-const part = ROCKET_PARTS.find(p => p.id === id);
-if (!part) return Infinity;
-const lvl = playerProgress.parts[id] || 0;
-return lvl >= part.max ? Infinity : (part.woodCosts ? part.woodCosts[lvl] : 0);
-}
-
-function buyRocketPart(id, currency) {
+function buyRocketPart(id) {
 const part = ROCKET_PARTS.find(p => p.id === id);
 if (!part) return false;
 const lvl = playerProgress.parts[id] || 0;
 if (lvl >= part.max) return false;
-const useWood = currency === 'wood';
-const cost = useWood ? partWoodCost(id) : partCost(id);
-if (useWood) {
-if (playerProgress.wood < cost) return false;
-playerProgress.wood -= cost;
-} else {
+const cost = partCost(id);
 if (playerProgress.crystals < cost) return false;
 playerProgress.crystals -= cost;
-}
 playerProgress.parts[id] = lvl + 1;
 if (!playerProgress.built) playerProgress.built = true;
 savePlayerProgress();
@@ -8176,11 +8152,9 @@ const wallet = '<div class="rocket-wallet"><span>Кристаллы: <b>' + play
 const rows = ROCKET_PARTS.map(part => {
 const lvl = playerProgress.parts[part.id] || 0;
 const cost = partCost(part.id);
-const wcost = partWoodCost(part.id);
 const maxed = lvl >= part.max;
 const bonus = maxed ? part.bonus[part.max - 1] : (lvl > 0 ? part.bonus[lvl] : part.bonus[0]);
-const nextC = maxed ? '' : '<button class="btn primary" type="button" data-upgrade="' + part.id + '" data-currency="crystals"' + (playerProgress.crystals < cost ? ' disabled' : '') + '>За ' + cost + ' ✦</button>';
-const nextW = (maxed || !part.woodCosts) ? '' : '<button class="btn wood" type="button" data-upgrade="' + part.id + '" data-currency="wood"' + (playerProgress.wood < wcost ? ' disabled' : '') + '>За ' + wcost + ' 🪵</button>';
+const next = maxed ? 'Максимум' : 'Улучшить за ' + cost + ' ✦';
 return '<div class="rocket-row">'
 + '<div class="rocket-row-icon">' + part.icon + '</div>'
 + '<div class="rocket-row-info">'
@@ -8188,7 +8162,7 @@ return '<div class="rocket-row">'
 + '<div class="rocket-row-desc">' + esc(bonus) + '</div>'
 + '</div>'
 + '<div class="rocket-row-actions">'
-+ (maxed ? '<span class="eyebrow">Максимум</span>' : nextC + nextW)
++ '<button class="btn' + (maxed ? ' ghost' : ' primary') + '" type="button" data-upgrade="' + part.id + '"' + (maxed || playerProgress.crystals < cost ? ' disabled' : '') + '>' + esc(next) + '</button>'
 + '</div>'
 + '</div>';
 }).join('');
@@ -8196,7 +8170,7 @@ const html = '<div class="modal-head">'
 + '<div>'
 + '<div class="eyebrow">Ангар</div>'
 + '<h2 id="modalTitle">Ракета и экипировка</h2>'
-+ '<p>Собирайте кристаллы и древесину на поверхности планет: кристаллы — на жилах, древесину — рубя деревья. Стройте ракету, двигатель, щит, бак, бур, топор и скафандр за кристаллы (<b>✦</b>) или за древесину (<b>🪵</b>). На построенной ракете можно летать по космосу и садиться на планеты.</p>'
++ '<p>Собирайте кристаллы на поверхности планет и тратьте их на ракету, двигатель, щит, бак, бур, топор и скафандр. Древесину улучшения не заменяет: её можно обменять на кристаллы на Земле в лесопилке (10 древесины = 1 кристалл). На построенной ракете можно летать по космосу и садиться на планеты.</p>'
 + '</div>'
 + '<button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">×</button>'
 + '</div>'
@@ -8215,7 +8189,7 @@ setup(card) {
 card.addEventListener('click', e => {
 const btn = e.target.closest('[data-upgrade]');
 if (!btn) return;
-if (buyRocketPart(btn.dataset.upgrade, btn.dataset.currency === 'wood' ? 'wood' : 'crystals')) {
+if (buyRocketPart(btn.dataset.upgrade)) {
 closeModal();
 renderRocketModal();
 }
@@ -8553,7 +8527,7 @@ return open;
 // ────────────────────────────────────────────────────────────────
 // Дом: галактика Млечный путь, Земля, кат-сцена через дыры
 // ────────────────────────────────────────────────────────────────
-const WOOD_SELL_RATE = 6;
+const WOOD_PER_CRYSTAL = 10;
 const HOME_GALAXY_NAME = 'Млечный путь';
 const HOME_CUT_DURATION = 9.6;
 const HOME_CUT_RISE = 1.6;
@@ -8746,7 +8720,10 @@ const b = nearestEarthBuilding(g);
 if (!b) return '';
 if (b.kind === 'market') {
 const w = Math.floor(playerProgress.wood || 0);
-return w > 0 ? 'E — продать древесину (' + w + ' шт. по ' + WOOD_SELL_RATE + ' ✦)' : 'Лесопилка: древесины нет — нарубите деревья';
+const bundles = Math.floor(w / WOOD_PER_CRYSTAL);
+return bundles > 0
+? 'E — обменять древесину: ' + WOOD_PER_CRYSTAL + ' 🪵 = 1 ✦ (у вас ' + w + ' → +' + bundles + ' ✦)'
+: 'Лесопилка: нужно ' + WOOD_PER_CRYSTAL + ' древесины для обмена (у вас ' + w + ')';
 }
 if (b.kind === 'home') return 'E — войти в квартиру';
 return '';
@@ -8766,16 +8743,17 @@ return false;
 
 function sellWoodAtMarket(g) {
 const w = Math.floor(playerProgress.wood || 0);
-if (w <= 0) {
-g._toast = { text: 'Лесопилка: древесины нет — нарубите деревья', until: g.time + 2.4 };
+const bundles = Math.floor(w / WOOD_PER_CRYSTAL);
+if (bundles <= 0) {
+g._toast = { text: 'Лесопилка: нужно ' + WOOD_PER_CRYSTAL + ' древесины для обмена (у вас ' + w + ')', until: g.time + 2.6 };
 return false;
 }
-const gain = w * WOOD_SELL_RATE;
-playerProgress.wood = 0;
-g.wood = 0;
-addCrystals(gain);
-if (el.planetWood) el.planetWood.textContent = '0';
-g._toast = { text: 'Продано древесины: ' + w + ' → +' + gain + ' ✦', until: g.time + 2.8 };
+const used = bundles * WOOD_PER_CRYSTAL;
+playerProgress.wood = w - used;
+g.wood = playerProgress.wood;
+addCrystals(bundles);
+if (el.planetWood) el.planetWood.textContent = String(g.wood);
+g._toast = { text: 'Обменяно ' + used + ' древесины → +' + bundles + ' ✦' + (playerProgress.wood > 0 ? ' (осталось ' + playerProgress.wood + ')' : ''), until: g.time + 2.8 };
 refreshPlanetPhone();
 return true;
 }

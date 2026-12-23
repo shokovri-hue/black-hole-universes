@@ -2320,17 +2320,6 @@ textarea:focus-visible {
 }
 
 /* ── Ангар: постройка из древесины ─────────────────────────────── */
-.btn.wood {
-  border-color: rgba(255, 200, 120, 0.42);
-  background: rgba(255, 190, 110, 0.14);
-  color: #ffe2b4;
-}
-
-.btn.wood:hover {
-  background: rgba(255, 190, 110, 0.24);
-  color: #fff3dd;
-}
-
 .rocket-row-actions {
   display: flex;
   flex-direction: column;
