@@ -2831,7 +2831,7 @@ textarea:focus-visible {
       </div>
       <button id="exitRocketBtn" class="btn ghost" type="button">← Покинуть ракету (Esc)</button>
     </div>
-    <div class="planet-hint glass" id="rocketHint">A / D или ← / → — поворот · W / ↑ — тяга · S / ↓ — тормоз · F / пробел — посадка · Esc — покинуть ракету</div>
+    <div class="planet-hint glass" id="rocketHint">Курсор — ракета летит к указателю · клик — посадка · A / D — поворот · W / S — тяга и тормоз · Esc — покинуть ракету</div>
   </div>
 
   <div id="modalRoot" class="modal-root hidden"></div>
@@ -8338,8 +8338,8 @@ if (el.planetWood) el.planetWood.textContent = '0';
 if (el.planetDist) el.planetDist.textContent = '0 м';
 if (el.planetGfxMode) el.planetGfxMode.textContent = REALISTIC_GFX ? 'Графика: реалистичная (ПК)' : 'Графика: облегчённая';
 if (el.planetHint) el.planetHint.textContent = REALISTIC_GFX
-? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти'
-: 'WASD / стрелки — идти · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти';
+? 'WASD / курсор — идти · клик по экрану — посадить дерево (клик по дереву — срубить) · Shift — бег · Пробел — прыжок · T — телефон · Esc — выйти'
+: 'WASD / курсор — идти · клик по экрану — посадить дерево (клик по дереву — срубить) · Пробел — прыжок · T — телефон · Esc — выйти';
 if (el.homeBtn) el.homeBtn.classList.toggle('hidden', !!b.earth);
 refreshSaplingHud();
 document.title = pname + ' — поверхность планеты';
@@ -8392,6 +8392,95 @@ const d = Math.abs(trees[i] - x);
 if (d < bestD) { bestD = d; best = i; }
 }
 return best;
+}
+
+// ── Управление курсором на поверхности планеты ──────────────────
+function planetTreeAtScreen(g, sx, sy) {
+if (!g || !Array.isArray(g.trees)) return -1;
+const baseY = H * 0.62;
+let best = -1, bd = 40;
+for (let i = 0; i < g.trees.length; i++) {
+const tx = g.trees[i];
+const cx = tx - g.camX;
+if (cx < -60 || cx > W + 60) continue;
+const gy = baseY + planetTerrainY(g.seed, tx);
+const h = 64 + jitter(tx * 0.37) * 76;
+if (sy < gy - h - 24 || sy > gy + 14) continue;
+const d = Math.abs(sx - cx);
+if (d < bd) { bd = d; best = i; }
+}
+return best;
+}
+
+function earthBuildingAtScreen(g, sx, sy) {
+if (!g || !g.isEarth || !Array.isArray(g.buildings)) return null;
+const baseY = H * 0.62;
+for (const b of g.buildings) {
+const cx = b.x - g.camX;
+if (Math.abs(sx - cx) > b.w / 2 + 8) continue;
+const gy = baseY + planetTerrainY(g.seed, b.x);
+if (sy < gy - b.h - 64 || sy > gy + 10) continue;
+return b;
+}
+return null;
+}
+
+function planetClickTarget(g, sx, sy) {
+if (!g || g.aptOpen || g.arrival || g.phoneOpen) return null;
+if (g.isEarth) {
+const b = earthBuildingAtScreen(g, sx, sy);
+if (b) return { type: 'building', b };
+}
+const ti = planetTreeAtScreen(g, sx, sy);
+if (ti >= 0) return { type: 'tree', index: ti };
+if ((g.saplingStock || 0) > 0) return { type: 'ground' };
+return null;
+}
+
+function showPlanetToast(g, text, dur) {
+if (!g) return;
+g._toast = { text: text, until: g.time + (dur || 2.6) };
+}
+
+function plantPlanetTreeAt(g, wx) {
+if (!g || !Array.isArray(g.trees)) return false;
+if ((g.saplingStock || 0) <= 0) {
+showPlanetToast(g, 'Нет саженцев: срубите дерево — оно даёт 2 саженца');
+return false;
+}
+if (!Array.isArray(g.saplings)) g.saplings = [];
+if (g.trees.length + g.saplings.length >= 60) return false;
+const tx = Math.round(clamp(wx, -4000, 4000));
+if (g.trees.some(t => Math.abs(t - tx) < 24)) return false;
+if (g.saplings.some(s => Math.abs(s.x - tx) < 24)) return false;
+g.saplings.push({ x: tx, age: 0 });
+g.saplingStock -= 1;
+refreshSaplingHud();
+if (el.planetWood) el.planetWood.textContent = String(g.wood || 0);
+return true;
+}
+
+function handlePlanetClick(e) {
+const g = app.planetGame;
+if (!g || g.phoneOpen || g.aptOpen || g.arrival || app.apartmentOpen) return;
+if (e.pointerType === 'mouse' && e.button !== 0) return;
+e.preventDefault();
+app.pointer.x = e.clientX;
+app.pointer.y = e.clientY;
+app.pointer.overCanvas = e.target === canvas;
+if (g.isEarth) {
+const bld = earthBuildingAtScreen(g, e.clientX, e.clientY);
+if (bld) {
+if (Math.abs(g.player.x - bld.x) < bld.w / 2 + 55) planetInteract();
+return;
+}
+}
+const ti = planetTreeAtScreen(g, e.clientX, e.clientY);
+if (ti >= 0) {
+chopPlanetTree(g, ti);
+return;
+}
+plantPlanetTreeAt(g, g.camX + e.clientX);
 }
 
 function plantPlanetTree(g) {
@@ -8697,7 +8786,7 @@ if (el.planetHudName) el.planetHudName.textContent = 'Земля';
 if (el.planetHudType) el.planetHudType.textContent = 'Планета Земля · поверхность';
 if (el.planetHudSpecies) el.planetHudSpecies.textContent = 'Люди, дома и лесопилка · E — войти или продать';
 if (el.planetWood) el.planetWood.textContent = String(g.wood);
-if (el.planetHint) el.planetHint.textContent = 'WASD / стрелки — идти · E — войти в квартиру или продать древесину · F — рубить/сажать дерево · T — телефон · Esc — в космос';
+if (el.planetHint) el.planetHint.textContent = 'WASD / курсор — идти · клик по дому или лесопилке — войти или обменять · клик по экрану — посадить дерево · T — телефон · Esc — в космос';
 if (el.homeBtn) el.homeBtn.classList.add('hidden');
 refreshRocketUI();
 document.title = 'Земля — НАЧАЛО';
@@ -9175,10 +9264,10 @@ const canLand = near && (near.id !== r.planetId || Math.hypot(near.x - r.x, near
 if (el.rocketHudInfo) {
 const dead = r.fuel <= 0;
 el.rocketHudInfo.textContent = dead
-? 'Двигатель заглох: топливо кончилось · A/D — разворот · F — посадка'
+? 'Двигатель заглох: топливо кончилось · ведите курсором · клик — посадка'
 : (canLand
-? 'В космосе · F / пробел — сесть на планету ' + planetDisplayName(near)
-: 'В космосе · A/D — поворот, W — тяга, S — тормоз');
+? 'В космосе · клик по экрану — сесть на планету ' + planetDisplayName(near)
+: 'В космосе · ведите курсором к точке полёта · клик — посадка');
 }
 }
 
@@ -9197,8 +9286,24 @@ app._rocketLandGrace = Math.max(0, (app._rocketLandGrace || 0) - dt);
 const keys = app.planetKeys || (app.planetKeys = new Set());
 const st = rocketStats();
 const turn = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-const forward = keys.has('KeyW') || keys.has('ArrowUp');
+let forward = keys.has('KeyW') || keys.has('ArrowUp');
 const retro = keys.has('KeyS') || keys.has('ArrowDown');
+// Управление курсором: ракета в центре экрана разворачивается носом к указателю
+// и, как только нос смотрит на него, сама включает двигатель.
+if (app.pointer.overCanvas && turn === 0 && !forward && !retro) {
+const dxp = app.pointer.x - W / 2;
+const dyp = app.pointer.y - H / 2;
+const distP = Math.hypot(dxp, dyp);
+if (distP > 26) {
+const want = Math.atan2(dyp, dxp);
+let diff = want - (r.angle || 0);
+diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+const maxTurn = ROCKET_TURN_RATE * dt;
+r.angle = (r.angle || 0) + clamp(diff, -maxTurn, maxTurn);
+const off = Math.atan2(Math.sin(want - r.angle), Math.cos(want - r.angle));
+if (Math.abs(off) < 0.55) forward = true;
+}
+}
 r.angle = (r.angle || 0) + turn * ROCKET_TURN_RATE * dt;
 const cosA = Math.cos(r.angle), sinA = Math.sin(r.angle);
 const engineOn = r.fuel > 0;
@@ -9387,7 +9492,13 @@ el.planetAction.classList.toggle('hidden', !prompt);
 const left = keys.has('KeyA') || keys.has('ArrowLeft');
 const right = keys.has('KeyD') || keys.has('ArrowRight');
 const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
-const dir = (right ? 1 : 0) - (left ? 1 : 0);
+let dir = (right ? 1 : 0) - (left ? 1 : 0);
+// Управление курсором: человечек идёт к указателю, если клавиши не нажаты.
+if (dir === 0 && !g.phoneOpen && !g.arrival && app.pointer.overCanvas) {
+const pointerX = g.camX + app.pointer.x;
+const dpx = pointerX - p.x;
+if (Math.abs(dpx) > 14) dir = dpx > 0 ? 1 : -1;
+}
 const suitK = (rocketStats().walk || 1);
 const maxV = (REALISTIC_GFX && run ? 430 : 270) * suitK;
 if (dir !== 0) p.facing = dir;
@@ -9990,7 +10101,13 @@ el.holdBtn.setAttribute('aria-label', holding ? 'Частица сжимаетс
 function updateCursor() {
 if (!canvas) return;
 if (app.planetGame) {
-canvas.style.cursor = 'default';
+const g = app.planetGame;
+const clickable = !g.phoneOpen && !g.aptOpen && !g.arrival && app.pointer.overCanvas && planetClickTarget(g, app.pointer.x, app.pointer.y);
+canvas.style.cursor = clickable ? 'pointer' : 'default';
+return;
+}
+if (app.rocketGame) {
+canvas.style.cursor = 'crosshair';
 return;
 }
 if (app.modalOpen) {
@@ -11039,8 +11156,19 @@ saveLibrary();
 
 function onCanvasPointerDown(e) {
 if (app.modalOpen) return;
-if (app.planetGame) return;
 if (e.pointerType === 'mouse' && e.button !== 0) return;
+if (app.rocketGame) {
+e.preventDefault();
+app.pointer.x = e.clientX;
+app.pointer.y = e.clientY;
+app.pointer.overCanvas = e.target === canvas;
+tryLandRocket();
+return;
+}
+if (app.planetGame) {
+handlePlanetClick(e);
+return;
+}
 const x = e.clientX;
 const y = e.clientY;
 
@@ -11162,12 +11290,15 @@ return best;
 }
 
 function onPointerMove(e) {
-if (app.planetGame) return;
 const x = e.clientX;
 const y = e.clientY;
 app.pointer.x = x;
 app.pointer.y = y;
 app.pointer.overCanvas = e.target === canvas;
+if (app.planetGame || app.rocketGame) {
+updateCursor();
+return;
+}
 
 if (app.mode === 'universe' && !app.modalOpen) {
 const u = activeUniverse();
