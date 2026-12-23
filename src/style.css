@@ -2120,6 +2120,113 @@ textarea:focus-visible {
   }
 }
 
+/* ── Телефон человечка: статистика планеты ──────────────────────── */
+.planet-phone {
+  position: absolute;
+  top: 50%;
+  right: clamp(16px, 6vw, 96px);
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+.phone-frame {
+  position: relative;
+  width: 272px;
+  padding: 12px 10px 10px;
+  border: 2px solid rgba(160, 220, 255, 0.4);
+  border-radius: 30px;
+  background: linear-gradient(160deg, #16203c, #0a1024);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(8, 12, 26, 0.85);
+}
+
+.phone-notch {
+  width: 86px;
+  height: 7px;
+  margin: 0 auto 8px;
+  border-radius: 99px;
+  background: #050912;
+}
+
+.phone-screen {
+  padding: 8px 8px 10px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(22, 40, 78, 0.95), rgba(8, 14, 34, 0.98));
+}
+
+.phone-top {
+  display: flex;
+  justify-content: space-between;
+  color: rgba(190, 225, 255, 0.75);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.phone-title {
+  display: grid;
+  gap: 2px;
+  padding: 8px 4px 10px;
+}
+
+.phone-title h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+#phoneKind {
+  color: var(--soft);
+  font-size: 11.5px;
+}
+
+.phone-stats {
+  display: grid;
+  gap: 6px;
+}
+
+.phone-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(120, 175, 255, 0.08);
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.phone-row b {
+  color: #b7f0ff;
+  font-weight: 600;
+  text-align: right;
+}
+
+.phone-section {
+  margin: 8px 4px 2px;
+  color: rgba(159, 230, 255, 0.8);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.phone-foot {
+  margin-top: 8px;
+  text-align: center;
+  color: rgba(190, 225, 255, 0.5);
+  font-size: 10.5px;
+}
+
+@media (max-width: 720px) {
+  .planet-phone {
+    top: 50%;
+    right: 50%;
+    transform: translate(50%, -50%);
+  }
+
+  .phone-frame {
+    width: min(250px, calc(100vw - 40px));
+  }
+}
+
 /* ── Ракета: меню и полёт ───────────────────────────────────────── */
 #rocketUI {
   z-index: 6;

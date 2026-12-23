@@ -2129,6 +2129,113 @@ textarea:focus-visible {
   }
 }
 
+/* ── Телефон человечка: статистика планеты ──────────────────────── */
+.planet-phone {
+  position: absolute;
+  top: 50%;
+  right: clamp(16px, 6vw, 96px);
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+.phone-frame {
+  position: relative;
+  width: 272px;
+  padding: 12px 10px 10px;
+  border: 2px solid rgba(160, 220, 255, 0.4);
+  border-radius: 30px;
+  background: linear-gradient(160deg, #16203c, #0a1024);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(8, 12, 26, 0.85);
+}
+
+.phone-notch {
+  width: 86px;
+  height: 7px;
+  margin: 0 auto 8px;
+  border-radius: 99px;
+  background: #050912;
+}
+
+.phone-screen {
+  padding: 8px 8px 10px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(22, 40, 78, 0.95), rgba(8, 14, 34, 0.98));
+}
+
+.phone-top {
+  display: flex;
+  justify-content: space-between;
+  color: rgba(190, 225, 255, 0.75);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.phone-title {
+  display: grid;
+  gap: 2px;
+  padding: 8px 4px 10px;
+}
+
+.phone-title h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+#phoneKind {
+  color: var(--soft);
+  font-size: 11.5px;
+}
+
+.phone-stats {
+  display: grid;
+  gap: 6px;
+}
+
+.phone-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(120, 175, 255, 0.08);
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.phone-row b {
+  color: #b7f0ff;
+  font-weight: 600;
+  text-align: right;
+}
+
+.phone-section {
+  margin: 8px 4px 2px;
+  color: rgba(159, 230, 255, 0.8);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.phone-foot {
+  margin-top: 8px;
+  text-align: center;
+  color: rgba(190, 225, 255, 0.5);
+  font-size: 10.5px;
+}
+
+@media (max-width: 720px) {
+  .planet-phone {
+    top: 50%;
+    right: 50%;
+    transform: translate(50%, -50%);
+  }
+
+  .phone-frame {
+    width: min(250px, calc(100vw - 40px));
+  }
+}
+
 /* ── Ракета: меню и полёт ───────────────────────────────────────── */
 #rocketUI {
   z-index: 6;
@@ -2373,11 +2480,27 @@ textarea:focus-visible {
       <div class="planet-tools" role="group" aria-label="Инструмент на планете">
         <button id="planetToolNone" class="btn ghost active" type="button" aria-pressed="true" title="Ходить и собирать кристаллы">Руки</button>
         <button id="planetToolTree" class="btn ghost" type="button" aria-pressed="false" title="Рубить деревья и сажать новые (F или клик)">Деревья</button>
+        <button id="planetPhoneBtn" class="btn ghost" type="button" aria-pressed="false" title="Телефон: статистика планеты (T)">Телефон</button>
         <button id="liftOffBtn" class="btn primary" type="button" title="Взлететь на ракете (нужна построенная ракета)">Взлёт</button>
       </div>
       <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
     </div>
-    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти</div>
+    <div id="planetPhone" class="planet-phone hidden" role="dialog" aria-label="Телефон: статистика планеты">
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-top"><span id="phoneClock">00:00</span><span id="phoneBattery">100%</span></div>
+          <div class="phone-title">
+            <span class="eyebrow">Сканер планеты</span>
+            <h3 id="phoneName">Планета</h3>
+            <span id="phoneKind"></span>
+          </div>
+          <div id="phoneStats" class="phone-stats"></div>
+        </div>
+        <div class="phone-foot">T / Esc — закрыть</div>
+      </div>
+    </div>
+    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти</div>
   </div>
 
   <div id="rocketUI" class="layer rocket-layer hidden">
@@ -2413,6 +2536,7 @@ const MAX_BODIES = 460;
 const MAX_DUST = 260;
 const HOLE_MAX_RADIUS = 26;
 const WHITE_HOLE_LIFE = 65;
+const STAR_LIFE_MULT = 5;
 const HOLE_BLAST_RADIUS = 360;
 // Чёрная дыра превращается в белую через 7 минут после появления,
 // но только если её радиус к этому моменту стал в 11 раз больше изначального.
@@ -2531,26 +2655,26 @@ return '—';
 // ────────────────────────────────────────────────────────────────
 const KINDS = {
 protostar: { label: 'Протозвезда', matter: 'ordinary', type: 'star', mass: 0.5, radius: 8.2, glow: 3.1, life: 10, c1: '#ffe7bc', c2: '#ff8652', catalog: true, desc: 'Газово-пылевой сгусток, который скоро вспыхнет звёздой.' },
-star: { label: 'Звезда', matter: 'ordinary', type: 'star', mass: 1.3, radius: 8.0, glow: 3.7, life: 88, c1: '#fff2d4', c2: '#ff8a45', catalog: true, desc: 'Горячее ядро, сливающее водород в гелий и излучающее свет.' },
+star: { label: 'Звезда', matter: 'ordinary', type: 'star', mass: 1.3, radius: 8.0, glow: 3.7, life: 440, c1: '#fff2d4', c2: '#ff8a45', catalog: true, desc: 'Горячее ядро, сливающее водород в гелий и излучающее свет.' },
 planet: { label: 'Планета', matter: 'ordinary', type: 'planet', mass: 0.0009, radius: 5.4, glow: 1.8, life: 0, c1: '#b9e1ff', c2: '#4e86e6', catalog: true, desc: 'Крупное тело с атмосферой, отражающее свет соседних звёзд.' },
 moon: { label: 'Спутник', matter: 'ordinary', type: 'planet', mass: 0.000003, radius: 3.25, glow: 1.25, life: 0, c1: '#e3e7ef', c2: '#7c8596', catalog: true, desc: 'Небольшое тело, обращающееся вокруг планеты.' },
 dwarfPlanet: { label: 'Карликовая планета', matter: 'ordinary', type: 'planet', mass: 0.0002, radius: 3.35, glow: 1.35, life: 0, c1: '#eddabf', c2: '#9a7560', catalog: true, desc: 'Крупный ледяной или каменный мир, который не смог расчистить свою орбиту.' },
 asteroid: { label: 'Астероид', matter: 'ordinary', type: 'small', mass: 0.0000000002, radius: 2.1, glow: 1.1, life: 0, c1: '#d4c7b3', c2: '#70644f', catalog: true, desc: 'Каменная или металлическая глыба — обломок древней планетезимали.' },
 comet: { label: 'Комета', matter: 'ordinary', type: 'small', mass: 0.000000001, radius: 2.05, glow: 2.4, life: 0, c1: '#edfbff', c2: '#69d4ff', catalog: true, desc: 'Ледяной ком с хвостом, выходящим от ядра.' },
-whiteDwarf: { label: 'Белый карлик', matter: 'ordinary', type: 'star', mass: 0.55, radius: 3.2, glow: 3.2, life: 155, c1: '#f8fcff', c2: '#8cc7ff', catalog: true, desc: 'Угасшее ядро звезды — очень плотное светящееся тело.' },
+whiteDwarf: { label: 'Белый карлик', matter: 'ordinary', type: 'star', mass: 0.55, radius: 3.2, glow: 3.2, life: 775, c1: '#f8fcff', c2: '#8cc7ff', catalog: true, desc: 'Угасшее ядро звезды — очень плотное светящееся тело.' },
 neutronStar: { label: 'Нейтронная звезда', matter: 'ordinary', type: 'star', mass: 1.45, radius: 2.2, glow: 5.0, life: 0, c1: '#eafdff', c2: '#76a9ff', catalog: true, desc: 'Сверхплотный остаток сверхновой: масса Солнца в объёме города.' },
 pulsar: { label: 'Пульсар', matter: 'ordinary', type: 'star', mass: 1.4, radius: 2.3, glow: 5.0, life: 0, c1: '#d9f9ff', c2: '#6c8dff', catalog: true, desc: 'Быстро вращающаяся нейтронная звезда с узкими лучами.' },
 blackHole: { label: 'Чёрная дыра', matter: 'ordinary', type: 'hole', mass: 12, radius: 10.5, glow: 2.6, life: 0, c1: '#ffd18f', c2: '#ff6b32', catalog: true, desc: 'Область искривлённого пространства, из которой не может выйти даже свет. Поглощая вещество, растёт до предела — а затем взрывается белой дырой.' },
 whiteHole: { label: 'Белая дыра', matter: 'ordinary', type: 'hole', mass: 6, radius: 8.6, glow: 5.2, life: WHITE_HOLE_LIFE, c1: '#ffffff', c2: '#4fb4ff', catalog: false, desc: 'Временный выход из горизонта с голубым аккреционным диском: отталкивает и разбрасывает вещество и планеты, пока не рассеется.' },
-quasar: { label: 'Квазар', matter: 'ordinary', type: 'hole', mass: 85, radius: 9.0, glow: 3.4, life: 210, c1: '#fff6dd', c2: '#ff9a4f', catalog: true, desc: 'Активное ядро далёкой галактики с ярким диском и узкими струями.' },
+quasar: { label: 'Квазар', matter: 'ordinary', type: 'hole', mass: 85, radius: 9.0, glow: 3.4, life: 1050, c1: '#fff6dd', c2: '#ff9a4f', catalog: true, desc: 'Активное ядро далёкой галактики с ярким диском и узкими струями.' },
 nebula: { label: 'Туманность', matter: 'ordinary', type: 'cloud', mass: 22, radius: 26, glow: 2.0, life: 0, c1: '#e3a1ff', c2: '#5968ff', catalog: true, desc: 'Рассеянный газ и пыль, из которого рождаются звёзды.' },
 cluster: { label: 'Шаровое скопление', matter: 'ordinary', type: 'cloud', mass: 240, radius: 13.5, glow: 2.2, life: 0, c1: '#ffe5b0', c2: '#ffac62', catalog: true, desc: 'Плотное скопление древних звёзд на общей орбите.' },
 darkProtostar: { label: 'Тёмный протосгусток', matter: 'dark', type: 'star', mass: 0.65, radius: 8.8, glow: 3.3, life: 12, c1: '#e0d5ff', c2: '#6f58d9', catalog: true, desc: 'Протозвезда из тёмной материи без светового ядра.' },
-darkStar: { label: 'Тёмная звезда', matter: 'dark', type: 'star', mass: 1.65, radius: 8.2, glow: 4.2, life: 140, c1: '#d8ceff', c2: '#4b349e', catalog: true, desc: 'Звезда, светящаяся лишь слабым фиолетовым свечением.' },
+darkStar: { label: 'Тёмная звезда', matter: 'dark', type: 'star', mass: 1.65, radius: 8.2, glow: 4.2, life: 700, c1: '#d8ceff', c2: '#4b349e', catalog: true, desc: 'Звезда, светящаяся лишь слабым фиолетовым свечением.' },
 darkCluster: { label: 'Сгусток тёмной материи', matter: 'dark', type: 'cloud', mass: 75, radius: 15.5, glow: 2.1, life: 0, c1: '#b3a0ff', c2: '#2f236e', catalog: true, desc: 'Плотное облако невидимой материи, удерживаемое гравитацией.' },
 darkHalo: { label: 'Тёмное гало', matter: 'dark', type: 'cloud', mass: 900, radius: 32, glow: 2.8, life: 0, c1: '#9b8bff', c2: '#1f1554', catalog: true, desc: 'Невидимое облако, удерживающее галактику на орбите.' },
 antimatterProtostar: { label: 'Антипротозвезда', matter: 'antimatter', type: 'star', mass: 0.6, radius: 8.2, glow: 3.3, life: 9, c1: '#f5ffff', c2: '#ff6be2', catalog: true, desc: 'Нестабильный антигазовый сгусток перед разрядом.' },
-antimatterStar: { label: 'Антизвезда', matter: 'antimatter', type: 'star', mass: 1.55, radius: 8.3, glow: 4.4, life: 34, c1: '#fbffff', c2: '#ff62dd', catalog: true, desc: 'Звезда из антиматерии. При столкновении с материей — аннигиляция.' },
+antimatterStar: { label: 'Антизвезда', matter: 'antimatter', type: 'star', mass: 1.55, radius: 8.3, glow: 4.4, life: 170, c1: '#fbffff', c2: '#ff62dd', catalog: true, desc: 'Звезда из антиматерии. При столкновении с материей — аннигиляция.' },
 antimatterPlanet: { label: 'Антипланета', matter: 'antimatter', type: 'planet', mass: 0.0009, radius: 5.3, glow: 2.6, life: 62, c1: '#c9fdff', c2: '#ff6bdc', catalog: true, desc: 'Планета из противоположной материи в холодном циановом свечении.' },
 antimatterComet: { label: 'Антикомета', matter: 'antimatter', type: 'small', mass: 0.000000001, radius: 2.25, glow: 3.4, life: 38, c1: '#ffffff', c2: '#ff6fe7', catalog: true, desc: 'Ледяной ком из антиматерии с хвостом-антисветом.' },
 };
@@ -2746,6 +2870,12 @@ planetScore: $('#planetScore'),
 planetWood: $('#planetWood'),
 planetToolNone: $('#planetToolNone'),
 planetToolTree: $('#planetToolTree'),
+planetPhoneBtn: $('#planetPhoneBtn'),
+planetPhone: $('#planetPhone'),
+phoneClock: $('#phoneClock'),
+phoneName: $('#phoneName'),
+phoneKind: $('#phoneKind'),
+phoneStats: $('#phoneStats'),
 liftOffBtn: $('#liftOffBtn'),
 planetDist: $('#planetDist'),
 planetGfxMode: $('#planetGfxMode'),
@@ -3526,9 +3656,9 @@ if (matter !== 'ordinary') mass *= 0.86;
 const kind = starKindFor(matter);
 const cfg = KINDS[kind];
 const radius = giant ? 10 + rng() * 1.8 : cfg.radius * (0.86 + rng() * 0.22);
-const life = kind === 'star'
+const life = (kind === 'star'
 ? (giant ? 84 + rng() * 34 : 100 + rng() * 52)
-: (kind === 'darkStar' ? 130 + rng() * 64 : 27 + rng() * 14);
+: (kind === 'darkStar' ? 130 + rng() * 64 : 27 + rng() * 14)) * STAR_LIFE_MULT;
 const b = {
 id: newBodyId(),
 kind,
@@ -3959,9 +4089,9 @@ if (matter !== 'ordinary') mass *= 0.86;
 const kind = starKindFor(matter);
 const cfg = KINDS[kind];
 const radius = giant ? 10 + rng() * 1.8 : cfg.radius * (0.86 + rng() * 0.22);
-const life = kind === 'star'
+const life = (kind === 'star'
 ? (giant ? 84 + rng() * 34 : 100 + rng() * 52)
-: (kind === 'darkStar' ? 130 + rng() * 64 : 27 + rng() * 14);
+: (kind === 'darkStar' ? 130 + rng() * 64 : 27 + rng() * 14)) * STAR_LIFE_MULT;
 const b = {
 id: newBodyId(),
 kind,
@@ -4627,11 +4757,11 @@ b.matter = cfg.matter;
 b.age = 0;
 b.mass = Math.max(cfg.mass * 0.72, b.mass * 1.08 + 0.42);
 b.radius = cfg.radius * clamp(0.9 + b.mass * 0.06, 0.9, 1.32);
-b.life = next === 'star'
+b.life = (next === 'star'
 ? 76 + u.rng() * 44
 : next === 'darkStar'
 ? 112 + u.rng() * 56
-: 24 + u.rng() * 14;
+: 24 + u.rng() * 14) * STAR_LIFE_MULT;
 b.phase = (b.phase || 0) + 1.1;
 delete b.dead;
 u.formedCount++;
@@ -4684,7 +4814,7 @@ b.kind = 'whiteDwarf';
 b.radius = KINDS.whiteDwarf.radius * (0.85 + Math.min(0.35, mass * 0.08));
 b.mass = Math.max(0.3, mass * 0.32);
 b.age = 0;
-b.life = 120 + rng() * 50;
+b.life = (120 + rng() * 50) * STAR_LIFE_MULT;
 b.alpha = 1;
 addExplosion(u, b.x, b.y, 28, '#cfe9ff', 6);
 emitDust(u, b.x, b.y, 4, b.vx, b.vy);
@@ -7735,12 +7865,16 @@ function planetSkyPalette(g) {
 const top = mixHex(g.c2, '#060b1c', 0.58);
 const mid = mixHex(g.c2, '#24498a', 0.38);
 const low = mixHex(g.c1, '#ffb57a', 0.5);
-const groundTop = mixHex(g.c2, '#4f8f52', 0.5);
-const groundMid = mixHex(g.c2, '#3d3327', 0.55);
-const groundDeep = mixHex(g.c2, '#16121a', 0.75);
-const tree = mixHex(g.c2, '#2d6b3e', 0.55);
+// Растительность и почва в цвет самой планеты: зелёная планета — зелёная флора,
+// фиолетовая — фиолетовая, голубая — голубая и так далее.
+const groundTop = mixHex(g.c2, g.c1, 0.24);
+const groundMid = mixHex(g.c2, '#1a1620', 0.52);
+const groundDeep = mixHex(g.c2, '#0d0a12', 0.78);
+const tree = mixHex(g.c2, g.c1, 0.4);
+const treeLight = mixHex(g.c1, '#ffffff', 0.42);
+const treeDark = mixHex(g.c2, '#0b0612', 0.3);
 const mist = mixHex(g.c1, g.c2, 0.45);
-return { top, mid, low, groundTop, groundMid, groundDeep, tree, mist };
+return { top, mid, low, groundTop, groundMid, groundDeep, tree, treeLight, treeDark, mist };
 }
 
 const CRYSTAL_CELL = 320;
@@ -7794,6 +7928,7 @@ collected: new Set(),
 score: 0,
 wood: 0,
 tools: 'hands',
+phoneOpen: false,
 trees,
 time: 0,
 camX: -W * 0.42,
@@ -7802,6 +7937,11 @@ player: { x: 0, y: p0, vx: 0, vy: 0, onGround: true, facing: 1, walk: 0 },
 if (!app.planetKeys) app.planetKeys = new Set();
 app.planetKeys.clear();
 refreshRocketUI();
+if (el.planetPhone) el.planetPhone.classList.add('hidden');
+if (el.planetPhoneBtn) {
+el.planetPhoneBtn.classList.remove('active');
+el.planetPhoneBtn.setAttribute('aria-pressed', 'false');
+}
 
 if (el.universeUI) el.universeUI.classList.add('hidden');
 if (el.planetUI) el.planetUI.classList.remove('hidden');
@@ -7813,8 +7953,8 @@ if (el.planetWood) el.planetWood.textContent = '0';
 if (el.planetDist) el.planetDist.textContent = '0 м';
 if (el.planetGfxMode) el.planetGfxMode.textContent = REALISTIC_GFX ? 'Графика: реалистичная (ПК)' : 'Графика: облегчённая';
 if (el.planetHint) el.planetHint.textContent = REALISTIC_GFX
-? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти'
-: 'WASD / стрелки — идти · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти';
+? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти'
+: 'WASD / стрелки — идти · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти';
 document.title = pname + ' — поверхность планеты';
 updateCursor();
 return true;
@@ -7825,6 +7965,11 @@ if (!app.planetGame) return;
 if (app.planetGame.score) addCrystals(app.planetGame.score);
 app.planetGame = null;
 if (app.planetKeys) app.planetKeys.clear();
+if (el.planetPhone) el.planetPhone.classList.add('hidden');
+if (el.planetPhoneBtn) {
+el.planetPhoneBtn.classList.remove('active');
+el.planetPhoneBtn.setAttribute('aria-pressed', 'false');
+}
 if (el.planetUI) el.planetUI.classList.add('hidden');
 if (el.universeUI) el.universeUI.classList.remove('hidden');
 const u = activeUniverse();
@@ -7889,6 +8034,91 @@ const g = app.planetGame;
 if (!g) return;
 g.tools = tool === 'tree' ? 'tree' : 'hands';
 refreshRocketUI();
+}
+
+// Телефон человечка: статистика планеты на экране смартфона.
+function planetColorRu(c2) {
+if (typeof c2 !== 'string' || c2[0] !== '#') return 'необычная';
+const n = parseInt(c2.slice(1), 16);
+const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+const sat = mx ? (mx - mn) / mx : 0;
+if (sat < 0.18) return 'серая';
+const hue = mx === r ? ((g - b) / (mx - mn) + 6) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+const deg = (hue * 60) % 360;
+if (deg < 18 || deg >= 340) return 'красная';
+if (deg < 45) return 'оранжевая';
+if (deg < 70) return 'жёлтая';
+if (deg < 160) return 'зелёная';
+if (deg < 200) return 'бирюзовая';
+if (deg < 250) return 'голубая';
+if (deg < 290) return 'фиолетовая';
+return 'розовая';
+}
+
+function planetHabitabilityLocal(g) {
+const u = activeUniverse();
+if (!u) return 1;
+const b = u.bodies.find(x => x.id === g.planetId && !x.dead);
+return b ? planetHabitability(u, b) : 1;
+}
+
+function planetPhoneRows(g) {
+const u = activeUniverse();
+const b = u ? u.bodies.find(x => x.id === g.planetId && !x.dead) : null;
+const hab = planetHabitabilityLocal(g);
+const speciesN = (g.species || []).length;
+const pop = (g.species || []).reduce((s, sp) => s + Math.max(0, Math.round(sp.pop)), 0);
+const trees = Array.isArray(g.trees) ? g.trees.length : 0;
+const saplings = Array.isArray(g.saplings) ? g.saplings.length : 0;
+const rows = [];
+const add = (k, v) => rows.push({ k, v });
+add('Название', g.name);
+add('Тип', g.kindLabel);
+add('Цвет планеты', planetColorRu(g.c2));
+add('Пригодность', Math.round(hab * 100) + '%');
+add('Видов жизни', String(speciesN));
+add('Население', String(pop));
+add('Деревьев', String(trees));
+add('Саженцев', String(saplings));
+add('Гравитация', g.gravity.toFixed(2) + ' g');
+if (b) {
+add('Радиус', b.radius.toFixed(1) + ' ед.');
+add('Масса', b.mass < 0.01 ? b.mass.toFixed(5) : b.mass.toFixed(2));
+add('Возраст', Math.round(b.age) + ' ед.');
+add('Кристаллов собрано', String(g.score));
+add('Древесины добыто', String(g.wood || 0));
+}
+add('Пройдено', Math.round(g.player.x) + ' м');
+return rows;
+}
+
+function refreshPlanetPhone() {
+const g = app.planetGame;
+if (!g || !el.planetPhone || el.planetPhone.classList.contains('hidden')) return;
+const rows = planetPhoneRows(g);
+if (el.phoneName) el.phoneName.textContent = g.name;
+if (el.phoneKind) el.phoneKind.textContent = g.kindLabel + ' · ' + planetColorRu(g.c2) + ' планета';
+if (el.phoneClock) el.phoneClock.textContent = String(Math.floor(g.time / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(g.time) % 60).padStart(2, '0');
+if (el.phoneStats) {
+let html = '';
+for (const r of rows) html += '<div class="phone-row"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>';
+el.phoneStats.innerHTML = html;
+}
+}
+
+function togglePlanetPhone(force) {
+const g = app.planetGame;
+if (!g) return false;
+const open = force !== undefined ? !!force : !g.phoneOpen;
+g.phoneOpen = open;
+if (el.planetPhone) el.planetPhone.classList.toggle('hidden', !open);
+if (el.planetPhoneBtn) {
+el.planetPhoneBtn.classList.toggle('active', open);
+el.planetPhoneBtn.setAttribute('aria-pressed', String(open));
+}
+if (open) refreshPlanetPhone();
+return open;
 }
 
 // Взлёт и посадка ракеты, перелёт по космосу.
@@ -8112,11 +8342,13 @@ if (app.mode !== 'menu') return;
 openRocketModal();
 }
 
+const PLANET_PHONE_KEYS = new Set();
+
 function updatePlanetGame(dt) {
 const g = app.planetGame;
 if (!g) return;
 g.time += dt;
-const keys = app.planetKeys || (app.planetKeys = new Set());
+const keys = g.phoneOpen ? PLANET_PHONE_KEYS : (app.planetKeys || (app.planetKeys = new Set()));
 const p = g.player;
 const left = keys.has('KeyA') || keys.has('ArrowLeft');
 const right = keys.has('KeyD') || keys.has('ArrowRight');
@@ -8197,6 +8429,10 @@ cr.y = planetTerrainY(g.seed, cr.x);
 
 const dm = Math.round(p.x) + ' м';
 if (el.planetDist && el.planetDist.textContent !== dm) el.planetDist.textContent = dm;
+if (g.phoneOpen) {
+g._phoneTick = (g._phoneTick || 0) + dt;
+if (g._phoneTick >= 0.4) { g._phoneTick = 0; refreshPlanetPhone(); }
+}
 }
 
 function drawPlanetRidge(g, off, baseY, height, freq, color, alpha, scale) {
@@ -8228,9 +8464,13 @@ ctx.lineTo(sx, baseY + planetTerrainY(g.seed, wx));
 }
 ctx.lineTo(W + 10, H + 10);
 ctx.closePath();
-const grd = ctx.createLinearGradient(0, baseY - 140, 0, H + 20);
+// Градиент тянется от уровня земли до самого низа экрана: под землёй не остаётся тёмной полосы.
+const deep = H + 60;
+const grd = ctx.createLinearGradient(0, baseY - 140, 0, deep);
+const span = Math.max(1, deep - (baseY - 140));
 grd.addColorStop(0, pal.groundTop);
-grd.addColorStop(0.35, pal.groundMid);
+grd.addColorStop(clamp((baseY + 60 - (baseY - 140)) / span, 0.05, 0.9), mixHex(pal.groundTop, pal.groundMid, 0.55));
+grd.addColorStop(clamp((H - (baseY - 140)) / span, 0.2, 0.95), pal.groundMid);
 grd.addColorStop(1, pal.groundDeep);
 ctx.fillStyle = grd;
 ctx.fill();
@@ -8244,6 +8484,7 @@ const y = baseY + planetTerrainY(g.seed, wx);
 if (!started) { ctx.moveTo(sx, y); started = true; } else ctx.lineTo(sx, y);
 }
 ctx.stroke();
+// Кристаллы и камни у поверхности.
 if (REALISTIC_GFX) {
 for (let i = 0; i < 46; i++) {
 const cell = Math.floor(cam / 90) + i;
@@ -8253,12 +8494,12 @@ const sx = wx - cam;
 if (sx < -20 || sx > W + 20) continue;
 const kind = jitter(g.seed + cell * 7.1);
 if (kind < 0.62) {
-ctx.strokeStyle = hexToRgba(pal.groundTop, 0.6);
+ctx.strokeStyle = hexToRgba(pal.treeLight, 0.5);
 ctx.lineWidth = 1.1;
 for (let b = 0; b < 3; b++) {
 ctx.beginPath();
 ctx.moveTo(sx + b * 3, y + 2);
-ctx.lineTo(sx + b * 3 + (jitter(cell + b) - 0.5) * 6, y - 6 - jitter(cell + b * 2) * 6);
+ctx.lineTo(sx + b * 3 + (jitter(cell + b) - 0.5) * 8, y - 9 - jitter(cell + b * 2) * 9);
 ctx.stroke();
 }
 } else {
@@ -8291,8 +8532,8 @@ const ox = (jitter(ti * 5 + k + wx * 0.01) - 0.5) * h * 0.34;
 const oy = (jitter(ti * 7 + k + wx * 0.02) - 0.5) * h * 0.26;
 const rad = h * (0.28 + 0.1 * jitter(ti + k + wx * 0.03));
 const cg = ctx.createRadialGradient(cxn + ox - rad * 0.3, cyn + oy - rad * 0.35, rad * 0.1, cxn + ox, cyn + oy, rad);
-cg.addColorStop(0, mixHex(pal.tree, '#9fd67a', 0.5));
-cg.addColorStop(1, pal.tree);
+cg.addColorStop(0, mixHex(pal.tree, pal.treeLight, 0.55));
+cg.addColorStop(1, pal.treeDark);
 ctx.fillStyle = cg;
 ctx.beginPath();
 ctx.arc(cxn + ox, cyn + oy, rad, 0, TAU);
@@ -8310,7 +8551,7 @@ ctx.beginPath();
 ctx.moveTo(sx, groundY);
 ctx.lineTo(sx, groundY - h);
 ctx.stroke();
-ctx.fillStyle = mixHex(pal.tree, '#9fd67a', 0.5);
+ctx.fillStyle = mixHex(pal.tree, pal.treeLight, 0.5);
 ctx.beginPath();
 ctx.arc(sx, groundY - h, 4 + h * 0.18, 0, TAU);
 ctx.fill();
@@ -8470,9 +8711,34 @@ ctx.fill();
 ctx.strokeStyle = '#3d6dc6';
 ctx.lineWidth = 6;
 ctx.beginPath();
+if (g.phoneOpen) {
+// Телефон в поднятой руке.
+ctx.moveTo(0, -42);
+ctx.lineTo(11, -44);
+ctx.stroke();
+ctx.fillStyle = '#0b1226';
+ctx.beginPath();
+if (typeof ctx.roundRect === 'function') ctx.roundRect(9, -58, 13, 22, 3); else ctx.rect(9, -58, 13, 22);
+ctx.fill();
+const scr = ctx.createLinearGradient(10, -56, 21, -38);
+scr.addColorStop(0, '#9ff0ff');
+scr.addColorStop(1, '#4f8fff');
+ctx.fillStyle = scr;
+ctx.fillRect(10.8, -56.2, 9.4, 18.4);
+ctx.fillStyle = 'rgba(255,255,255,0.75)';
+ctx.fillRect(12, -53.5, 6.8, 1.4);
+ctx.fillRect(12, -50.5, 5, 1.2);
+ctx.fillRect(12, -47.5, 6.2, 1.2);
+ctx.strokeStyle = 'rgba(159,240,255,0.5)';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(15.5, -47, 18, -0.6, 0.9);
+ctx.stroke();
+} else {
 ctx.moveTo(0, -42);
 ctx.lineTo(8 + stride * 6, -28 - Math.abs(stride) * 4);
 ctx.stroke();
+}
 // Голова
 ctx.fillStyle = '#f0c9a0';
 ctx.beginPath();
@@ -8572,23 +8838,24 @@ ctx.ellipse(cxp, cyp, cw, cw * 0.24, 0, 0, TAU);
 ctx.fill();
 }
 
-// Дальние горы.
-drawPlanetRidge(g, cam * 0.22, baseY - 36, H * 0.22, 0.004, pal.mist, 0.5, 0.9);
-drawPlanetRidge(g, cam * 0.48, baseY - 10, H * 0.16, 0.007, mixHex(pal.mist, pal.groundMid, 0.55), 0.8, 1.3);
+// Дальние горы: мягкие слои в цвете планеты.
+drawPlanetRidge(g, cam * 0.22, baseY - 56, H * 0.2, 0.004, pal.mist, 0.42, 0.9);
+drawPlanetRidge(g, cam * 0.48, baseY - 24, H * 0.14, 0.007, mixHex(pal.mist, pal.groundTop, 0.45), 0.7, 1.3);
 }
 
 drawPlanetGround(g, cam, baseY);
-if (real) drawPlanetTrees(g, cam, baseY);
+drawPlanetTrees(g, cam, baseY);
 for (const cr of g.creatures || []) drawPlanetCreature(g, cr, baseY, t);
 drawPlanetCrystals(g, cam, baseY, t);
 drawPlanetPlayer(g, baseY);
 
 if (real) {
-const haze = ctx.createLinearGradient(0, H * 0.45, 0, H * 0.72);
+const haze = ctx.createLinearGradient(0, H * 0.4, 0, H * 0.78);
 haze.addColorStop(0, 'rgba(255,255,255,0)');
-haze.addColorStop(1, hexToRgba(pal.mist, 0.12));
+haze.addColorStop(0.55, hexToRgba(pal.mist, 0.1));
+haze.addColorStop(1, hexToRgba(pal.mist, 0));
 ctx.fillStyle = haze;
-ctx.fillRect(0, H * 0.45, W, H * 0.3);
+ctx.fillRect(0, H * 0.4, W, H * 0.4);
 ctx.save();
 ctx.globalCompositeOperation = 'lighter';
 for (let i = 0; i < 26; i++) {
@@ -9361,6 +9628,8 @@ chopPlanetTree(app.planetGame, i);
 return true;
 },
 setPlanetTool(tool) { setPlanetTool(tool); return app.planetGame ? app.planetGame.tools : null; },
+togglePhone(force) { return togglePlanetPhone(force); },
+planetRows() { return app.planetGame ? planetPhoneRows(app.planetGame) : []; },
 tryLandRocket,
 REALISTIC_GFX,
 stepPlanet(dt) { updatePlanetGame(dt); },
@@ -10045,7 +10314,16 @@ return;
 if (app.planetGame) {
 if (e.key === 'Escape') {
 e.preventDefault();
+if (app.planetGame.phoneOpen) {
+togglePlanetPhone(false);
+return;
+}
 exitPlanetGame();
+return;
+}
+if (e.code === 'KeyT') {
+e.preventDefault();
+if (!e.repeat) togglePlanetPhone();
 return;
 }
 if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
@@ -10191,6 +10469,7 @@ if (el.exitRocketBtn) el.exitRocketBtn.addEventListener('click', () => exitRocke
 if (el.liftOffBtn) el.liftOffBtn.addEventListener('click', () => launchRocketFromPlanet());
 if (el.planetToolNone) el.planetToolNone.addEventListener('click', () => setPlanetTool('hands'));
 if (el.planetToolTree) el.planetToolTree.addEventListener('click', () => setPlanetTool('tree'));
+if (el.planetPhoneBtn) el.planetPhoneBtn.addEventListener('click', () => togglePlanetPhone());
 if (el.rocketBtnMenu) el.rocketBtnMenu.addEventListener('click', () => openRocketModal());
 
 canvas.addEventListener('pointerdown', onCanvasPointerDown);

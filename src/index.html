@@ -160,11 +160,27 @@
       <div class="planet-tools" role="group" aria-label="Инструмент на планете">
         <button id="planetToolNone" class="btn ghost active" type="button" aria-pressed="true" title="Ходить и собирать кристаллы">Руки</button>
         <button id="planetToolTree" class="btn ghost" type="button" aria-pressed="false" title="Рубить деревья и сажать новые (F или клик)">Деревья</button>
+        <button id="planetPhoneBtn" class="btn ghost" type="button" aria-pressed="false" title="Телефон: статистика планеты (T)">Телефон</button>
         <button id="liftOffBtn" class="btn primary" type="button" title="Взлететь на ракете (нужна построенная ракета)">Взлёт</button>
       </div>
       <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
     </div>
-    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти</div>
+    <div id="planetPhone" class="planet-phone hidden" role="dialog" aria-label="Телефон: статистика планеты">
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-top"><span id="phoneClock">00:00</span><span id="phoneBattery">100%</span></div>
+          <div class="phone-title">
+            <span class="eyebrow">Сканер планеты</span>
+            <h3 id="phoneName">Планета</h3>
+            <span id="phoneKind"></span>
+          </div>
+          <div id="phoneStats" class="phone-stats"></div>
+        </div>
+        <div class="phone-foot">T / Esc — закрыть</div>
+      </div>
+    </div>
+    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти</div>
   </div>
 
   <div id="rocketUI" class="layer rocket-layer hidden">
