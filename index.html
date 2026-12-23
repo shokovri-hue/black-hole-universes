@@ -2128,6 +2128,98 @@ textarea:focus-visible {
     text-overflow: ellipsis;
   }
 }
+
+/* ── Ракета: меню и полёт ───────────────────────────────────────── */
+#rocketUI {
+  z-index: 6;
+}
+
+.planet-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rocket-hud {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  width: min(980px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 18px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.rocket-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.rocket-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(10, 14, 30, 0.55);
+}
+
+.rocket-row-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(120, 180, 255, 0.12);
+  font-size: 20px;
+}
+
+.rocket-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.rocket-row-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rocket-row-desc {
+  font-size: 11.5px;
+  color: var(--soft);
+}
+
+.rocket-wallet {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(80, 190, 255, 0.1);
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.rocket-wallet b {
+  color: #b7f0ff;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .rocket-hud {
+    top: 10px;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+}
 </style>
 </head>
 <body>
@@ -2156,6 +2248,10 @@ textarea:focus-visible {
       <button id="libraryBtnMenu" class="library-open" type="button">
         <span class="lib-label">Мои вселенные</span>
         <span id="libraryCount" class="lib-count">0</span>
+      </button>
+      <button id="rocketBtnMenu" class="library-open" type="button">
+        <span class="lib-label">Ракета</span>
+        <span id="menuCrystalCount" class="lib-count">0</span>
       </button>
     </div>
 
@@ -2270,12 +2366,35 @@ textarea:focus-visible {
       </div>
       <div class="planet-hud-stats">
         <span>Кристаллы: <b id="planetScore">0</b></span>
+        <span>Древесина: <b id="planetWood">0</b></span>
         <span id="planetDist">0 м</span>
         <span id="planetGfxMode"></span>
       </div>
+      <div class="planet-tools" role="group" aria-label="Инструмент на планете">
+        <button id="planetToolNone" class="btn ghost active" type="button" aria-pressed="true" title="Ходить и собирать кристаллы">Руки</button>
+        <button id="planetToolTree" class="btn ghost" type="button" aria-pressed="false" title="Рубить деревья и сажать новые (F или клик)">Деревья</button>
+        <button id="liftOffBtn" class="btn primary" type="button" title="Взлететь на ракете (нужна построенная ракета)">Взлёт</button>
+      </div>
       <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
     </div>
-    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · Esc — выйти</div>
+    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти</div>
+  </div>
+
+  <div id="rocketUI" class="layer rocket-layer hidden">
+    <div class="rocket-hud glass">
+      <div class="planet-hud-title">
+        <span class="eyebrow">Полёт на ракете</span>
+        <h2 id="rocketHudTitle">Ракета</h2>
+        <span class="planet-hud-species" id="rocketHudInfo"></span>
+      </div>
+      <div class="planet-hud-stats">
+        <span>Топливо: <b id="rocketFuel">100</b>%</span>
+        <span>Броня: <b id="rocketShield">0</b></span>
+        <span>Скорость: <b id="rocketSpeed">0</b></span>
+      </div>
+      <button id="exitRocketBtn" class="btn ghost" type="button">← Покинуть ракету (Esc)</button>
+    </div>
+    <div class="planet-hint glass" id="rocketHint">WASD / стрелки — рулить · W / ↑ — тяга · S / ↓ — тормоз · пробел — посадка на планету · Esc — покинуть ракету</div>
   </div>
 
   <div id="modalRoot" class="modal-root hidden"></div>
@@ -2560,6 +2679,7 @@ view2: null,
 library: [],
 modalOpen: false,
 planetGame: null,
+rocketGame: null,
 planetKeys: null,
 _lastFocus: null,
 _lastPct: -1,
@@ -2587,6 +2707,8 @@ seedStatus: $('#seedStatus'),
 holdBtn: $('#holdBtn'),
 libraryBtnMenu: $('#libraryBtnMenu'),
 libraryCount: $('#libraryCount'),
+rocketBtnMenu: $('#rocketBtnMenu'),
+menuCrystalCount: $('#menuCrystalCount'),
 libraryBtnUni: $('#libraryBtnUni'),
 backBtn: $('#backBtn'),
 resetUniBtn: $('#resetUniBtn'),
@@ -2621,10 +2743,22 @@ planetHudType: $('#planetHudType'),
 planetHudName: $('#planetHudName'),
 planetHudSpecies: $('#planetHudSpecies'),
 planetScore: $('#planetScore'),
+planetWood: $('#planetWood'),
+planetToolNone: $('#planetToolNone'),
+planetToolTree: $('#planetToolTree'),
+liftOffBtn: $('#liftOffBtn'),
 planetDist: $('#planetDist'),
 planetGfxMode: $('#planetGfxMode'),
 planetHint: $('#planetHint'),
 exitPlanetBtn: $('#exitPlanetBtn'),
+rocketUI: $('#rocketUI'),
+rocketHudTitle: $('#rocketHudTitle'),
+rocketHudInfo: $('#rocketHudInfo'),
+rocketFuel: $('#rocketFuel'),
+rocketShield: $('#rocketShield'),
+rocketSpeed: $('#rocketSpeed'),
+rocketHint: $('#rocketHint'),
+exitRocketBtn: $('#exitRocketBtn'),
 };
 
 let W = window.innerWidth;
@@ -2844,7 +2978,7 @@ formTimer: isFiniteNum(raw.formTimer) ? raw.formTimer : 2.2,
 
 function validateBody(raw) {
 if (!raw || typeof raw !== 'object' || !KINDS[raw.kind]) return null;
-if (![raw.x, raw.y, raw.vx, raw.vy, raw.mass, raw.radius].every(isFiniteNum)) return null;
+  if (![raw.x, raw.y, raw.vx, raw.vy, raw.mass, raw.radius].every(isFiniteNum)) return null;
 if (raw.radius <= 0 || raw.mass < 0) return null;
 const cfg = KINDS[raw.kind];
 const body = {
@@ -2861,7 +2995,10 @@ pinned: !!raw.pinned,
 pinX: isFiniteNum(raw.pinX) ? raw.pinX : 0,
 pinY: isFiniteNum(raw.pinY) ? raw.pinY : 0,
 pinGalaxy: typeof raw.pinGalaxy === 'string' ? raw.pinGalaxy : null,
+habitable: !!raw.habitable,
+trees: Array.isArray(raw.trees) ? raw.trees.filter(isFiniteNum).map(t => clamp(Math.round(t), -4000, 4000)) : [],
 };
+if (cfg.type === 'planet' && raw.matter === 'ordinary') body.habitable = true;
 if (Array.isArray(raw.lifeList)) {
 body.lifeList = raw.lifeList
 .filter(sp => sp && speciesFor(sp.id))
@@ -3561,6 +3698,11 @@ const gvx = g.vx || 0, gvy = g.vy || 0;
 const planetCount = 3 + Math.floor(rng() * 3);
 const basePhase = rng() * TAU;
 const dir = rng() < 0.5 ? 1 : -1;
+// Солнечная система с пригодной для жизни планетой: в каждой третьей системе
+// вокруг своего солнца появляется планета, где живность чувствует себя как дома.
+const habitableWorld = u.galaxies && u.galaxies[0] && u.galaxies[0].id === g.id
+? ((u._systemSeq = (u._systemSeq || 0) + 1) % 3 === 1)
+: false;
 let farthest = null;
 let farthestR = 0;
 for (let j = 0; j < planetCount; j++) {
@@ -3595,8 +3737,16 @@ orbitDir: dir,
 };
 u.bodies.push(b);
 if (r > farthestR) { farthestR = r; farthest = b; }
+// Планеты вокруг своей звезды: через прогревание обе планеты становятся пригодными для жизни.
+b.habitable = true;
 // Некоторые планеты рождаются с живыми существами — обитатели появляются сами.
-if (b.kind === 'planet' && rng() < LIFE_SPAWN_CHANCE) {
+if (b.kind === 'planet' && (rng() < LIFE_SPAWN_CHANCE || habitableWorld) && j < 2) {
+if (habitableWorld && j === 0) {
+// Пригодная для жизни планета: поселяем все виды, порог каждого снижен.
+b.lifeList = PLANET_SPECIES.map(sp => ({ id: sp.id, pop: 4 + rng() * (sp.cap - 4) }));
+b.autoLife = true;
+continue;
+}
 const hab = planetHabitability(u, b);
 const suitable = PLANET_SPECIES.filter(sp => hab >= sp.threshold);
 const pool = suitable.length ? suitable : [PLANET_SPECIES[0]];
@@ -5147,11 +5297,17 @@ const sc = KINDS[s.kind];
 if (!sc || sc.type !== 'star' || s.matter !== 'ordinary') continue;
 if (s.kind === 'whiteDwarf' || s.kind === 'neutronStar' || s.kind === 'pulsar') continue;
 const d = Math.hypot(s.x - b.x, s.y - b.y);
-const fall = Math.exp(-Math.pow((d - 44) / 95, 2));
+const fall = Math.exp(-Math.pow((d - 44) / 150, 2));
 if (fall > best) best = fall;
 }
+// Планеты солнечных систем пригодны для жизни вокруг своей звезды:
+// близость к тёмному ядру галактики их не учитывает.
+if (b.aroundStar) {
+const inSystem = 0.68 + 0.32 * best;
+return clamp(Math.max(best, inSystem), 0, 1);
+}
 const gal = galaxyOfBody(u, b);
-if (gal) {
+if (gal && best < 0.45) {
 const dc = Math.hypot(b.x - gal.x, b.y - gal.y);
 if (dc < 130) best *= 0.35 + 0.65 * clamp(dc / 130, 0, 1);
 }
@@ -5168,7 +5324,9 @@ let changed = false;
 for (const sp of b.lifeList) {
 const spc = speciesFor(sp.id);
 if (!spc) { sp.pop = 0; changed = true; continue; }
-if (hab >= spc.threshold) {
+const hab = planetHabitability(u, b);
+const threshold = b.habitable ? spc.threshold * 0.55 : spc.threshold;
+if (hab >= threshold) {
 if (sp.pop < spc.cap) sp.pop = Math.min(spc.cap, sp.pop + h * (0.12 + 0.34 * hab));
 } else {
 sp.pop = Math.max(0, sp.pop - h * (0.05 + 0.3 * (spc.threshold - hab)));
@@ -7347,6 +7505,201 @@ ctx.restore();
 }
 
 // ────────────────────────────────────────────────────────────────
+// Прогресс игрока: кристаллы, ракета, экипировка и инструменты
+// ────────────────────────────────────────────────────────────────
+const PROGRESS_KEY = 'gigatool-black-hole-universes-progress-v1';
+
+const ROCKET_PARTS = [
+{
+id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [6, 14, 28],
+bonus: ['Базовый корпус: скорость 300, топливо 100', 'Укреплённый корпус: скорость 380 (+25% топлива)', 'Корпус «Титан»: скорость 460 (+50% топлива)'],
+desc: 'Определяет скорость полёта и запас топлива.',
+},
+{
+id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [5, 12, 24],
+bonus: ['Ионный двигатель: тяга 1.0', 'Плазменный двигатель: тяга +35%', 'Кварковый двигатель: тяга +80%'],
+desc: 'Разгон и торможение в космосе.',
+},
+{
+id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [5, 12, 24],
+bonus: ['Щит 1 уровня: +1 броня', 'Щит 2 уровня: +3 брони', 'Щит 3 уровня: +6 брони'],
+desc: 'Поглощает столкновения с астероидами и дырами.',
+},
+{
+id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [4, 10, 20],
+bonus: ['Стандартный бак: 100 топлива', 'Увеличенный бак: +60 топлива', 'Сверхбак: +150 топлива'],
+desc: 'Запас топлива для манёвров.',
+},
+{
+id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [4, 10, 20],
+bonus: ['Ручной бур: +1 кристалл за жилу', 'Электрический бур: +2 кристалла', 'Плазменный бур: +3 кристалла'],
+desc: 'Добывает больше кристаллов из жил на поверхности планеты.',
+},
+{
+id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [3, 8, 16],
+bonus: ['Ручной топор: 4 древесины с дерева', 'Стальной топор: 7 древесины', 'Титановый топор: 12 древесины'],
+desc: 'Сколько древесины даёт одно срубленное дерево.',
+},
+{
+id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [4, 10, 20],
+bonus: ['Скафандр: обычная скорость', 'Усиленный скафандр: +15% скорости ходьбы', 'Скафандр «Атлас»: +30% скорости'],
+desc: 'Скорость передвижения игрока на планете.',
+},
+];
+
+const ROCKET_PART_IDS = ROCKET_PARTS.map(p => p.id);
+
+function defaultProgress() {
+const parts = {};
+for (const p of ROCKET_PARTS) parts[p.id] = 0;
+return { crystals: 0, wood: 0, parts, built: false };
+}
+
+let playerProgress = loadPlayerProgress();
+
+function loadPlayerProgress() {
+try {
+const raw = JSON.parse(window.localStorage.getItem(PROGRESS_KEY) || 'null');
+const def = defaultProgress();
+if (!raw || typeof raw !== 'object') return def;
+def.crystals = isFiniteNum(raw.crystals) ? Math.max(0, Math.floor(raw.crystals)) : 0;
+def.wood = isFiniteNum(raw.wood) ? Math.max(0, Math.floor(raw.wood)) : 0;
+def.built = !!raw.built;
+if (raw.parts && typeof raw.parts === 'object') {
+for (const id of ROCKET_PART_IDS) {
+const v = raw.parts[id];
+def.parts[id] = isFiniteNum(v) ? clamp(Math.round(v), 0, 3) : 0;
+}
+}
+return def;
+} catch (err) {
+return defaultProgress();
+}
+}
+
+function savePlayerProgress() {
+try {
+window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(playerProgress));
+} catch (err) {
+/* хранилище недоступно — прогресс держится в памяти */
+}
+refreshRocketUI();
+}
+
+function refreshRocketUI() {
+if (el.menuCrystalCount) el.menuCrystalCount.textContent = String(playerProgress.crystals);
+if (el.planetScore) el.planetScore.textContent = String(playerProgress.crystals);
+if (el.planetToolNone) {
+const hands = app.planetGame && app.planetGame.tools === 'hands';
+el.planetToolNone.classList.toggle('active', !!hands);
+el.planetToolNone.setAttribute('aria-pressed', String(!!hands));
+}
+if (el.planetToolTree) {
+const tree = app.planetGame && app.planetGame.tools === 'tree';
+el.planetToolTree.classList.toggle('active', !!tree);
+el.planetToolTree.setAttribute('aria-pressed', String(!!tree));
+}
+if (el.liftOffBtn) el.liftOffBtn.textContent = playerProgress.built ? 'Взлёт на ракете' : 'Нужна ракета';
+}
+
+function addCrystals(n) {
+const v = Math.max(0, Math.round(n));
+if (!v) return 0;
+playerProgress.crystals += v;
+savePlayerProgress();
+return v;
+}
+
+function rocketStats() {
+const p = playerProgress.parts;
+return {
+speed: 300 + (p.hull >= 2 ? 80 : 0) + (p.hull >= 3 ? 80 : 0),
+fuelMax: 100 + (p.hull >= 3 ? 25 : 0) + (p.tank >= 2 ? 60 : 0) + (p.tank >= 3 ? 90 : 0),
+thrust: 1 + (p.engine === 1 ? 0 : 0) + (p.engine >= 2 ? 0.35 : 0) + (p.engine >= 3 ? 0.45 : 0),
+shield: p.shield === 1 ? 1 : p.shield === 2 ? 3 : p.shield >= 3 ? 6 : 0,
+drill: p.drill >= 3 ? 3 : p.drill === 2 ? 2 : 1,
+axe: p.axe >= 3 ? 12 : p.axe === 2 ? 7 : p.axe >= 1 ? 4 : 2,
+walk: p.suit >= 3 ? 1.3 : p.suit === 2 ? 1.15 : 1,
+};
+}
+
+function partCost(id) {
+const part = ROCKET_PARTS.find(p => p.id === id);
+if (!part) return Infinity;
+const lvl = playerProgress.parts[id] || 0;
+return lvl >= part.max ? Infinity : part.costs[lvl];
+}
+
+function buyRocketPart(id) {
+const part = ROCKET_PARTS.find(p => p.id === id);
+if (!part) return false;
+const lvl = playerProgress.parts[id] || 0;
+if (lvl >= part.max) return false;
+const cost = part.costs[lvl];
+if (playerProgress.crystals < cost) return false;
+playerProgress.crystals -= cost;
+playerProgress.parts[id] = lvl + 1;
+if (!playerProgress.built) playerProgress.built = true;
+savePlayerProgress();
+return true;
+}
+
+function renderRocketModal() {
+const stats = rocketStats();
+const wallet = '<div class="rocket-wallet"><span>Кристаллы: <b>' + playerProgress.crystals + '</b></span><span>Древесина: <b>' + playerProgress.wood + '</b></span><span>Статус: <b>' + (playerProgress.built ? 'ракета построена' : 'не построена') + '</b></span></div>';
+const rows = ROCKET_PARTS.map(part => {
+const lvl = playerProgress.parts[part.id] || 0;
+const cost = partCost(part.id);
+const maxed = lvl >= part.max;
+const next = maxed ? 'Максимум' : 'Улучшить за ' + cost + ' ✦';
+const bonus = maxed ? part.bonus[part.max - 1] : (lvl > 0 ? part.bonus[lvl] : part.bonus[0]);
+return '<div class="rocket-row">'
++ '<div class="rocket-row-icon">' + part.icon + '</div>'
++ '<div class="rocket-row-info">'
++ '<div class="rocket-row-name">' + esc(part.label) + ' · ур. ' + lvl + '/' + part.max + '</div>'
++ '<div class="rocket-row-desc">' + esc(bonus) + '</div>'
++ '</div>'
++ '<button class="btn' + (maxed ? ' ghost' : ' primary') + '" type="button" data-upgrade="' + part.id + '"' + (maxed || playerProgress.crystals < cost ? ' disabled' : '') + '>' + esc(next) + '</button>'
++ '</div>';
+}).join('');
+const html = '<div class="modal-head">'
++ '<div>'
++ '<div class="eyebrow">Ангар</div>'
++ '<h2 id="modalTitle">Ракета и экипировка</h2>'
++ '<p>Собирайте кристаллы на поверхности планет и тратьте их на ракету, двигатель, щит, бак, бур, топор и скафандр. На построенной ракете можно летать по космосу и садиться на планеты.</p>'
++ '</div>'
++ '<button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">×</button>'
++ '</div>'
++ '<div class="rocket-panel">'
++ wallet
++ rows
++ '<div class="modal-actions">'
++ '<button class="btn ghost" type="button" data-modal-close>Закрыть</button>'
++ '<span class="spacer"></span>'
++ '<span class="eyebrow">Скорость ' + stats.speed + ' · топливо ' + stats.fuelMax + ' · броня ' + stats.shield + '</span>'
++ '</div>'
++ '</div>';
+openModal(html, {
+labelledBy: 'modalTitle',
+setup(card) {
+card.addEventListener('click', e => {
+const btn = e.target.closest('[data-upgrade]');
+if (!btn) return;
+if (buyRocketPart(btn.dataset.upgrade)) {
+closeModal();
+renderRocketModal();
+}
+});
+},
+});
+}
+
+function openRocketModal() {
+if (app.modalOpen) closeModal();
+renderRocketModal();
+}
+
+// ────────────────────────────────────────────────────────────────
 // Игра за игрока на поверхности планеты
 // ────────────────────────────────────────────────────────────────
 function hexToRgbArr(hex) {
@@ -7413,6 +7766,17 @@ const homeX = (rng() - 0.5) * 3200;
 creatures.push({ sp: sp.id, c: sp.c, homeX, x: homeX, y: planetTerrainY(seed, homeX), dir: rng() < 0.5 ? 1 : -1, phase: rng() * TAU });
 }
 }
+// Деревья планеты: часть растёт сама, остальные можно посадить инструментом «Деревья».
+let trees = Array.isArray(b.trees) ? b.trees.slice() : [];
+if (!trees.length) {
+const n = 14 + (seed % 7);
+for (let i = 0; i < n; i++) {
+const tx = Math.round((rng() - 0.5) * 4200);
+if (Math.abs(tx) < 70) continue;
+trees.push(tx);
+}
+b.trees = trees;
+}
 const p0 = planetTerrainY(seed, 0);
 app.planetGame = {
 universeId: u.id,
@@ -7428,24 +7792,29 @@ species,
 creatures,
 collected: new Set(),
 score: 0,
+wood: 0,
+tools: 'hands',
+trees,
 time: 0,
 camX: -W * 0.42,
 player: { x: 0, y: p0, vx: 0, vy: 0, onGround: true, facing: 1, walk: 0 },
 };
 if (!app.planetKeys) app.planetKeys = new Set();
 app.planetKeys.clear();
+refreshRocketUI();
 
 if (el.universeUI) el.universeUI.classList.add('hidden');
 if (el.planetUI) el.planetUI.classList.remove('hidden');
 if (el.planetHudName) el.planetHudName.textContent = pname;
 if (el.planetHudType) el.planetHudType.textContent = cfg.label + ' · поверхность планеты';
 if (el.planetHudSpecies) el.planetHudSpecies.textContent = species.length ? 'Обитатели: ' + species.map(s => s.label).join(', ') : 'Жизни на планете пока нет';
-if (el.planetScore) el.planetScore.textContent = '0';
+if (el.planetScore) el.planetScore.textContent = String(playerProgress.crystals);
+if (el.planetWood) el.planetWood.textContent = '0';
 if (el.planetDist) el.planetDist.textContent = '0 м';
 if (el.planetGfxMode) el.planetGfxMode.textContent = REALISTIC_GFX ? 'Графика: реалистичная (ПК)' : 'Графика: облегчённая';
 if (el.planetHint) el.planetHint.textContent = REALISTIC_GFX
-? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · Esc — выйти'
-: 'WASD / стрелки — идти · Пробел — прыжок · Esc — выйти';
+? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти'
+: 'WASD / стрелки — идти · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти';
 document.title = pname + ' — поверхность планеты';
 updateCursor();
 return true;
@@ -7453,6 +7822,7 @@ return true;
 
 function exitPlanetGame() {
 if (!app.planetGame) return;
+if (app.planetGame.score) addCrystals(app.planetGame.score);
 app.planetGame = null;
 if (app.planetKeys) app.planetKeys.clear();
 if (el.planetUI) el.planetUI.classList.add('hidden');
@@ -7475,6 +7845,273 @@ const b = u.bodies.find(x => x.id === app.selId && !x.dead);
 if (b) startPlanetGame(u, b);
 }
 
+// Инструмент «Деревья»: игрок рубит ближайшее дерево или сажает новое.
+function nearestTreeIndex(trees, x, range) {
+let best = -1, bestD = range;
+for (let i = 0; i < trees.length; i++) {
+const d = Math.abs(trees[i] - x);
+if (d < bestD) { bestD = d; best = i; }
+}
+return best;
+}
+
+function plantPlanetTree(g) {
+if (!g || !Array.isArray(g.trees)) return false;
+const px = g.player.x;
+// Рядом уже есть дерево — сначала рубим его.
+if (nearestTreeIndex(g.trees, px, 80) >= 0) return false;
+if (!Array.isArray(g.saplings)) g.saplings = [];
+if (g.trees.length + g.saplings.length >= 60) return false;
+// Сажаем на расстоянии пары шагов от игрока.
+const tx = Math.round(clamp(px + g.player.facing * 46, -4000, 4000));
+if (g.trees.some(t => Math.abs(t - tx) < 24)) return false;
+if (g.saplings.some(s => Math.abs(s.x - tx) < 24)) return false;
+g.saplings.push({ x: tx, age: 0 });
+if (el.planetWood) el.planetWood.textContent = String(g.wood || 0);
+return true;
+}
+
+function chopPlanetTree(g, idx) {
+const axeBonus = rocketStats().axe || 2;
+const tx = g.trees[idx];
+if (tx === undefined) return;
+g.trees.splice(idx, 1);
+if (Array.isArray(g.saplings)) g.saplings = g.saplings.filter(s => s.x !== tx);
+const wood = axeBonus;
+g.wood = (g.wood || 0) + wood;
+playerProgress.wood = (playerProgress.wood || 0) + wood;
+savePlayerProgress();
+if (el.planetWood) el.planetWood.textContent = String(g.wood);
+}
+
+function setPlanetTool(tool) {
+const g = app.planetGame;
+if (!g) return;
+g.tools = tool === 'tree' ? 'tree' : 'hands';
+refreshRocketUI();
+}
+
+// Взлёт и посадка ракеты, перелёт по космосу.
+function launchRocketFromPlanet() {
+if (!app.planetGame) return false;
+if (!playerProgress.built) return false;
+const pg = app.planetGame;
+const u = activeUniverse();
+if (!u) return false;
+const planet = u.bodies.find(b => b.id === pg.planetId && !b.dead);
+exitPlanetGame();
+if (!planet) return false;
+const ov = orbitVelocityAt(u, planet.x, planet.y);
+let sx = planet.x + planet.radius + 26, sy = planet.y - planet.radius - 26;
+// Точка старта не должна попадать внутрь соседней планеты или звезды.
+for (let pass = 0; pass < 6; pass++) {
+let hit = null;
+for (const b of u.bodies) {
+if (b.dead || b.id === planet.id) continue;
+const bcfg = KINDS[b.kind];
+if (!bcfg || (bcfg.type !== 'planet' && bcfg.type !== 'star')) continue;
+if (Math.hypot(sx - b.x, sy - b.y) < b.radius + 14) { hit = b; break; }
+}
+if (!hit) break;
+const ang = Math.atan2(planet.y - hit.y, planet.x - hit.x);
+const keep = hit.radius + 20 - Math.hypot(sx - hit.x, sy - hit.y);
+sx += Math.cos(ang) * keep; sy += Math.sin(ang) * keep;
+}
+app.rocketGame = {
+universeId: u.id,
+planetId: planet.id,
+planetName: pg.name,
+x: sx, y: sy,
+vx: planet.vx + (ov.vx - planet.vx) * 0.15 + 20, vy: planet.vy + (ov.vy - planet.vy) * 0.15 - 20,
+fuel: rocketStats().fuelMax,
+fuelMax: rocketStats().fuelMax,
+shield: rocketStats().shield,
+angle: -Math.PI / 2,
+time: 0,
+landedOn: planet.id,
+landedAt: 0,
+};
+app._rocketLandGrace = 0.8;
+app.planetKeys = app.planetKeys || new Set();
+app.planetKeys.clear();
+if (el.universeUI) el.universeUI.classList.add('hidden');
+if (el.rocketUI) el.rocketUI.classList.remove('hidden');
+if (el.rocketHudTitle) el.rocketHudTitle.textContent = 'Ракета у планеты ' + pg.name;
+updateRocketHud();
+updateCursor();
+return true;
+}
+
+function updateRocketHud() {
+const r = app.rocketGame;
+if (!r) return;
+if (el.rocketFuel) el.rocketFuel.textContent = String(Math.round(r.fuel));
+if (el.rocketShield) el.rocketShield.textContent = String(r.shield);
+if (el.rocketSpeed) el.rocketSpeed.textContent = String(Math.round(Math.hypot(r.vx, r.vy)));
+const u = activeUniverse();
+const near = u ? nearestPlanetTo(u, r.x, r.y, 260) : null;
+const canLand = near && (near.id !== r.planetId || Math.hypot(near.x - r.x, near.y - r.y) > near.radius + 70);
+if (el.rocketHudInfo) {
+el.rocketHudInfo.textContent = canLand
+? 'В космосе · F / пробел — сесть на планету ' + planetDisplayName(near)
+: 'В космосе · WASD / стрелки — рулить, W / ↑ — тяга';
+}
+}
+
+function updateRocketGame(dt) {
+const r = app.rocketGame;
+if (!r) return;
+const u = activeUniverse();
+if (!u) { exitRocketGame(); return; }
+r.time += dt;
+app._rocketLandGrace = Math.max(0, (app._rocketLandGrace || 0) - dt);
+const keys = app.planetKeys || (app.planetKeys = new Set());
+const st = rocketStats();
+const thrustDir = (keys.has('KeyA') || keys.has('ArrowLeft') ? -1 : 0) + (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
+const thrustUp = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + (keys.has('KeyS') || keys.has('ArrowDown') ? -1 : 0);
+r.vx += thrustDir * 220 * st.thrust * dt;
+r.vy -= thrustUp * 220 * st.thrust * dt;
+if ((thrustDir !== 0 || thrustUp !== 0) && r.fuel > 0) r.fuel = Math.max(0, r.fuel - dt * 6);
+if (r.fuel <= 0) { r.vx *= Math.exp(-0.4 * dt); r.vy *= Math.exp(-0.4 * dt); }
+r.x += r.vx * dt;
+r.y += r.vy * dt;
+r.angle = Math.atan2(r.vy, r.vx);
+// Соприкосновение с планетой: мягко — посадка, жёстко — отскок (щит смягчает удар).
+const surf = nearestPlanetTo(u, r.x, r.y, 400);
+if (surf) {
+const dx = r.x - surf.x, dy = r.y - surf.y;
+const d = Math.hypot(dx, dy) || 1;
+if (d < surf.radius + 6) {
+const speed = Math.hypot(r.vx, r.vy);
+if (speed < 90 && app._rocketLandGrace <= 0) {
+r.landedOn = surf.id;
+r.planetName = planetDisplayName(surf);
+exitRocketGame(true);
+startPlanetGame(u, surf);
+return;
+}
+const nx = dx / d, ny = dy / d;
+const push = surf.radius + 6 - d;
+r.x += nx * push; r.y += ny * push;
+const vn = r.vx * nx + r.vy * ny;
+if (vn < 0) { r.vx -= 1.7 * vn * nx; r.vy -= 1.7 * vn * ny; }
+if (r.shield > 0) r.shield = Math.max(0, r.shield - 1);
+else { r.vx *= 0.5; r.vy *= 0.5; }
+}
+}
+if (keys.has('KeyF') || keys.has('Space')) {
+const nearest = nearestPlanetTo(u, r.x, r.y, 260);
+if (nearest && (nearest.id !== r.planetId || Math.hypot(nearest.x - r.x, nearest.y - r.y) > nearest.radius + 70)) {
+r.landedOn = nearest.id;
+r.planetName = planetDisplayName(nearest);
+exitRocketGame(true);
+startPlanetGame(u, nearest);
+return;
+}
+}
+updateRocketHud();
+}
+
+function nearestPlanetTo(u, x, y, maxD) {
+let best = null, bd = Infinity;
+for (const b of u.bodies) {
+if (b.dead || KINDS[b.kind].type !== 'planet' || b.matter !== 'ordinary') continue;
+const d = Math.hypot(b.x - x, b.y - y) - b.radius;
+if (d < bd) { bd = d; best = b; }
+}
+if (!best || bd > maxD) return null;
+return best;
+}
+
+function tryLandRocket() {
+const r = app.rocketGame;
+if (!r) return;
+const u = activeUniverse();
+if (!u) return;
+const p = nearestPlanetTo(u, r.x, r.y, 260);
+if (p) {
+if (p.id === r.planetId && Math.hypot(p.x - r.x, p.y - r.y) < p.radius + 70) return;
+r.landedOn = p.id;
+r.planetName = planetDisplayName(p);
+exitRocketGame(true);
+startPlanetGame(u, p);
+}
+}
+
+function exitRocketGame(keepUniverse) {
+if (!app.rocketGame) return;
+app.rocketGame = null;
+if (app.planetKeys) app.planetKeys.clear();
+if (el.rocketUI) el.rocketUI.classList.add('hidden');
+if (!keepUniverse) {
+if (el.universeUI) el.universeUI.classList.remove('hidden');
+const u = activeUniverse();
+if (u) {
+document.title = u.name + ' — НАЧАЛО';
+syncUniverseUI();
+renderInspector();
+}
+}
+updateCursor();
+}
+
+function drawRocketBody(r) {
+ctx.save();
+ctx.translate(0, 0);
+ctx.rotate(r.angle + Math.PI / 2);
+ctx.fillStyle = '#dfe8f5';
+ctx.beginPath();
+ctx.moveTo(0, -18); ctx.lineTo(8, 4); ctx.lineTo(-8, 4); ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#7fb8ff';
+ctx.beginPath(); ctx.ellipse(0, -4, 3.2, 3.2, 0, 0, TAU); ctx.fill();
+ctx.fillStyle = '#e0573e';
+ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(-13, 14); ctx.lineTo(-6, 10); ctx.closePath(); ctx.fill();
+ctx.beginPath(); ctx.moveTo(8, 6); ctx.lineTo(13, 14); ctx.lineTo(6, 10); ctx.closePath(); ctx.fill();
+const fl = (app.rocketGame && (app.planetKeys.has('KeyW') || app.planetKeys.has('ArrowUp'))) ? 14 + Math.random() * 8 : 5;
+ctx.fillStyle = '#ffb347';
+ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(0, 10 + fl); ctx.lineTo(4, 10); ctx.closePath(); ctx.fill();
+ctx.restore();
+}
+
+function renderRocketGame(now) {
+const r = app.rocketGame;
+if (!r) return;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+ctx.globalAlpha = 1;
+ctx.globalCompositeOperation = 'source-over';
+const u = activeUniverse();
+if (!u) return;
+drawBackground(now, true);
+const z = Math.max(1.4, (u.view && u.view.zoom) || 1.4);
+ctx.save();
+ctx.translate(W / 2, H / 2);
+ctx.scale(z, z);
+ctx.translate(-r.x, -r.y);
+drawGalaxyBackdrop(u, u.simTime);
+const visible = u.bodies.filter(b => !b.dead).sort((a, b) => bodyLayer(a) - bodyLayer(b));
+for (const b of visible) drawBody(u, b, u.simTime);
+// Маркер посадки на ближайшую планету.
+const nearP = nearestPlanetTo(u, r.x, r.y, 400);
+if (nearP) {
+ctx.strokeStyle = 'rgba(159,230,255,0.8)';
+ctx.lineWidth = 1.6 / z;
+ctx.setLineDash([5 / z, 4 / z]);
+ctx.beginPath(); ctx.arc(nearP.x, nearP.y, nearP.radius + 14 / z, 0, TAU); ctx.stroke();
+ctx.setLineDash([]);
+}
+ctx.save();
+ctx.translate(r.x, r.y);
+drawRocketBody(r);
+ctx.restore();
+ctx.restore();
+drawVignette();
+}
+
+function toggleRocketFromMenu() {
+if (app.mode !== 'menu') return;
+openRocketModal();
+}
+
 function updatePlanetGame(dt) {
 const g = app.planetGame;
 if (!g) return;
@@ -7485,7 +8122,8 @@ const left = keys.has('KeyA') || keys.has('ArrowLeft');
 const right = keys.has('KeyD') || keys.has('ArrowRight');
 const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
 const dir = (right ? 1 : 0) - (left ? 1 : 0);
-const maxV = REALISTIC_GFX && run ? 430 : 270;
+const suitK = (rocketStats().walk || 1);
+const maxV = (REALISTIC_GFX && run ? 430 : 270) * suitK;
 if (dir !== 0) p.facing = dir;
 const target = dir * maxV;
 const accel = p.onGround ? 2600 : 1400;
@@ -7493,6 +8131,25 @@ if (p.vx < target) p.vx = Math.min(target, p.vx + accel * dt);
 else if (p.vx > target) p.vx = Math.max(target, p.vx - accel * dt);
 const jumpHeld = keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp');
 if (jumpHeld && p.onGround) { p.vy = -590 * g.gravity; p.onGround = false; }
+// Инструмент «Деревья»: F / рубить ближайшее дерево или сажать новое.
+if ((keys.has('KeyF') || keys.has('Enter')) && !g._treeLock) {
+g._treeLock = true;
+const planted = plantPlanetTree(g);
+if (!planted) {
+// не сажаем — пробуем срубить ближайшее дерево в пределах досягаемости.
+const hit = nearestTreeIndex(g.trees, p.x, 70);
+if (hit >= 0) chopPlanetTree(g, hit);
+}
+}
+if (!keys.has('KeyF') && !keys.has('Enter')) g._treeLock = false;
+if (g._fHandled) { g._fHandled = false; }
+// Рост посаженных деревьев (если хранился возраст саженцев).
+if (Array.isArray(g.saplings)) {
+for (const s of g.saplings) s.age = (s.age || 0) + dt;
+for (let i = g.saplings.length - 1; i >= 0; i--) {
+if (g.saplings[i].age > 6) { g.trees.push(g.saplings[i].x); g.saplings.splice(i, 1); }
+}
+}
 p.vy += 1500 * dt;
 if (p.vy > 1600) p.vy = 1600;
 p.x += p.vx * dt;
@@ -7507,6 +8164,7 @@ const targetCam = p.x - W * 0.42;
 g.camX += (targetCam - g.camX) * Math.min(1, dt * 5);
 
 // Сбор кристаллов рядом с игроком.
+const drillK = rocketStats().drill || 1;
 for (let cell = Math.floor((p.x - 40) / CRYSTAL_CELL); cell <= Math.floor((p.x + 40) / CRYSTAL_CELL); cell++) {
 if (g.collected.has(cell)) continue;
 if (jitter(g.seed + cell * 9.3) < 0.35) continue;
@@ -7514,8 +8172,8 @@ const wx = cell * CRYSTAL_CELL + 60 + jitter(g.seed + cell * 2.1) * (CRYSTAL_CEL
 const cy = planetTerrainY(g.seed, wx) - 30;
 if (Math.abs(p.x - wx) < 26 && Math.abs((p.y - 22) - cy) < 55) {
 g.collected.add(cell);
-g.score++;
-if (el.planetScore) el.planetScore.textContent = String(g.score);
+g.score += drillK;
+addCrystals(drillK);
 }
 }
 
@@ -7616,23 +8274,22 @@ ctx.restore();
 
 function drawPlanetTrees(g, cam, baseY) {
 const pal = g.pal;
-const cellW = 150;
-const c0 = Math.floor((cam - 100) / cellW);
-const c1 = Math.ceil((cam + W + 100) / cellW);
-for (let cell = c0; cell <= c1; cell++) {
-const j1 = jitter(g.seed + cell * 13.7);
-if (j1 > 0.5) continue;
-const wx = cell * cellW + jitter(g.seed + cell * 3.3) * cellW;
-const groundY = baseY + planetTerrainY(g.seed, wx);
+// Деревья планеты: растут в местах из списка g.trees, саженцы — молодые ростки.
+const list = Array.isArray(g.trees) ? g.trees : [];
+const saplings = Array.isArray(g.saplings) ? g.saplings : [];
+for (let ti = 0; ti < list.length; ti++) {
+const wx = list[ti];
 const sx = wx - cam;
-const h = 46 + j1 * 110;
+if (sx < -140 || sx > W + 140) continue;
+const groundY = baseY + planetTerrainY(g.seed, wx);
+const h = 64 + jitter(wx * 0.37) * 76;
 ctx.fillStyle = mixHex(pal.groundDeep, '#3a2a1e', 0.5);
 ctx.fillRect(sx - 3, groundY - h * 0.55, 6, h * 0.55 + 4);
 const cxn = sx, cyn = groundY - h * 0.62;
 for (let k = 0; k < 4; k++) {
-const ox = (jitter(cell * 5 + k) - 0.5) * h * 0.34;
-const oy = (jitter(cell * 7 + k) - 0.5) * h * 0.26;
-const rad = h * (0.28 + 0.1 * jitter(cell + k));
+const ox = (jitter(ti * 5 + k + wx * 0.01) - 0.5) * h * 0.34;
+const oy = (jitter(ti * 7 + k + wx * 0.02) - 0.5) * h * 0.26;
+const rad = h * (0.28 + 0.1 * jitter(ti + k + wx * 0.03));
 const cg = ctx.createRadialGradient(cxn + ox - rad * 0.3, cyn + oy - rad * 0.35, rad * 0.1, cxn + ox, cyn + oy, rad);
 cg.addColorStop(0, mixHex(pal.tree, '#9fd67a', 0.5));
 cg.addColorStop(1, pal.tree);
@@ -7641,6 +8298,22 @@ ctx.beginPath();
 ctx.arc(cxn + ox, cyn + oy, rad, 0, TAU);
 ctx.fill();
 }
+}
+for (const s of saplings) {
+const sx = s.x - cam;
+if (sx < -40 || sx > W + 40) continue;
+const groundY = baseY + planetTerrainY(g.seed, s.x);
+const h = 10 + (s.age || 0) * 5;
+ctx.strokeStyle = pal.tree;
+ctx.lineWidth = 2.4;
+ctx.beginPath();
+ctx.moveTo(sx, groundY);
+ctx.lineTo(sx, groundY - h);
+ctx.stroke();
+ctx.fillStyle = mixHex(pal.tree, '#9fd67a', 0.5);
+ctx.beginPath();
+ctx.arc(sx, groundY - h, 4 + h * 0.18, 0, TAU);
+ctx.fill();
 }
 }
 
@@ -7905,7 +8578,7 @@ drawPlanetRidge(g, cam * 0.48, baseY - 10, H * 0.16, 0.007, mixHex(pal.mist, pal
 }
 
 drawPlanetGround(g, cam, baseY);
-if (real && g.species.length) drawPlanetTrees(g, cam, baseY);
+if (real) drawPlanetTrees(g, cam, baseY);
 for (const cr of g.creatures || []) drawPlanetCreature(g, cr, baseY, t);
 drawPlanetCrystals(g, cam, baseY, t);
 drawPlanetPlayer(g, baseY);
@@ -8671,6 +9344,24 @@ return b ? plantLifeOn(u, b, speciesId) : false;
 settleBody: settleMovedBody,
 startPlanetGame,
 exitPlanetGame,
+launchRocketFromPlanet,
+exitRocketGame,
+updateRocketGame,
+ROCKET_PARTS,
+progress() { return playerProgress; },
+addCrystals,
+buyRocketPart,
+rocketStats,
+plantTree() { return app.planetGame ? plantPlanetTree(app.planetGame) : false; },
+chopTree() {
+if (!app.planetGame) return false;
+const i = nearestTreeIndex(app.planetGame.trees, app.planetGame.player.x, 84);
+if (i < 0) return false;
+chopPlanetTree(app.planetGame, i);
+return true;
+},
+setPlanetTool(tool) { setPlanetTool(tool); return app.planetGame ? app.planetGame.tools : null; },
+tryLandRocket,
 REALISTIC_GFX,
 stepPlanet(dt) { updatePlanetGame(dt); },
 pinBody,
@@ -9335,6 +10026,22 @@ first.focus();
 }
 
 function onKeyDown(e) {
+if (app.rocketGame) {
+if (e.key === 'Escape') {
+e.preventDefault();
+exitRocketGame();
+return;
+}
+if (e.code === 'KeyF') {
+e.preventDefault();
+tryLandRocket();
+return;
+}
+if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
+if (!app.planetKeys) app.planetKeys = new Set();
+app.planetKeys.add(e.code);
+return;
+}
 if (app.planetGame) {
 if (e.key === 'Escape') {
 e.preventDefault();
@@ -9480,6 +10187,11 @@ saveLibrary();
 }
 });
 if (el.exitPlanetBtn) el.exitPlanetBtn.addEventListener('click', () => exitPlanetGame());
+if (el.exitRocketBtn) el.exitRocketBtn.addEventListener('click', () => exitRocketGame());
+if (el.liftOffBtn) el.liftOffBtn.addEventListener('click', () => launchRocketFromPlanet());
+if (el.planetToolNone) el.planetToolNone.addEventListener('click', () => setPlanetTool('hands'));
+if (el.planetToolTree) el.planetToolTree.addEventListener('click', () => setPlanetTool('tree'));
+if (el.rocketBtnMenu) el.rocketBtnMenu.addEventListener('click', () => openRocketModal());
 
 canvas.addEventListener('pointerdown', onCanvasPointerDown);
 canvas.addEventListener('pointerenter', e => {
@@ -9623,6 +10335,13 @@ const now = ts / 1000;
 const dt = app._lastFrameAt ? clamp(now - app._lastFrameAt, 0.001, 0.085) : 0.016;
 app._lastFrameAt = now;
 
+if (app.rocketGame) {
+updateRocketGame(dt);
+renderRocketGame(now);
+requestAnimationFrame(loop);
+return;
+}
+
 if (app.planetGame) {
 updatePlanetGame(dt);
 renderPlanetGame(now);
@@ -9646,6 +10365,7 @@ loadLibrary();
 resizeCanvas();
 bindEvents();
 updateLibraryCount();
+refreshRocketUI();
 updateSeedUI(true);
 updateCursor();
 requestAnimationFrame(loop);

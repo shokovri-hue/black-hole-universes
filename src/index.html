@@ -36,6 +36,10 @@
         <span class="lib-label">Мои вселенные</span>
         <span id="libraryCount" class="lib-count">0</span>
       </button>
+      <button id="rocketBtnMenu" class="library-open" type="button">
+        <span class="lib-label">Ракета</span>
+        <span id="menuCrystalCount" class="lib-count">0</span>
+      </button>
     </div>
 
     <div class="menu-hint info-card" aria-hidden="true">
@@ -149,12 +153,35 @@
       </div>
       <div class="planet-hud-stats">
         <span>Кристаллы: <b id="planetScore">0</b></span>
+        <span>Древесина: <b id="planetWood">0</b></span>
         <span id="planetDist">0 м</span>
         <span id="planetGfxMode"></span>
       </div>
+      <div class="planet-tools" role="group" aria-label="Инструмент на планете">
+        <button id="planetToolNone" class="btn ghost active" type="button" aria-pressed="true" title="Ходить и собирать кристаллы">Руки</button>
+        <button id="planetToolTree" class="btn ghost" type="button" aria-pressed="false" title="Рубить деревья и сажать новые (F или клик)">Деревья</button>
+        <button id="liftOffBtn" class="btn primary" type="button" title="Взлететь на ракете (нужна построенная ракета)">Взлёт</button>
+      </div>
       <button id="exitPlanetBtn" class="btn ghost" type="button">← Выйти в космос (Esc)</button>
     </div>
-    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · Esc — выйти</div>
+    <div class="planet-hint glass" id="planetHint">WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · Esc — выйти</div>
+  </div>
+
+  <div id="rocketUI" class="layer rocket-layer hidden">
+    <div class="rocket-hud glass">
+      <div class="planet-hud-title">
+        <span class="eyebrow">Полёт на ракете</span>
+        <h2 id="rocketHudTitle">Ракета</h2>
+        <span class="planet-hud-species" id="rocketHudInfo"></span>
+      </div>
+      <div class="planet-hud-stats">
+        <span>Топливо: <b id="rocketFuel">100</b>%</span>
+        <span>Броня: <b id="rocketShield">0</b></span>
+        <span>Скорость: <b id="rocketSpeed">0</b></span>
+      </div>
+      <button id="exitRocketBtn" class="btn ghost" type="button">← Покинуть ракету (Esc)</button>
+    </div>
+    <div class="planet-hint glass" id="rocketHint">WASD / стрелки — рулить · W / ↑ — тяга · S / ↓ — тормоз · пробел — посадка на планету · Esc — покинуть ракету</div>
   </div>
 
   <div id="modalRoot" class="modal-root hidden"></div>
