@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -953,6 +953,11 @@ textarea:focus-visible {
   box-shadow: 0 0 16px rgba(255, 178, 100, 0.85), 0 0 4px #fff;
 }
 
+.glyph[data-kind="whiteHole"] {
+  background: radial-gradient(circle at 50% 50%, #fff 0 30%, var(--g1, #fff) 38%, var(--g2, #9fe4ff) 62%, transparent 78%);
+  box-shadow: 0 0 14px rgba(180, 235, 255, 0.9), 0 0 4px #fff;
+}
+
 .glyph[data-kind="nebula"],
 .glyph[data-kind="darkHalo"] {
   border-radius: 44% 56% 52% 48%;
@@ -1160,7 +1165,9 @@ textarea:focus-visible {
 
 .insp-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 10px;
 }
 
@@ -2180,6 +2187,9 @@ const G_CORE = 200;
 const HALO_FACTOR = 2.0;
 const MAX_BODIES = 460;
 const MAX_DUST = 260;
+const HOLE_MAX_RADIUS = 26;
+const WHITE_HOLE_LIFE = 65;
+const HOLE_BLAST_RADIUS = 360;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -2288,7 +2298,8 @@ comet: { label: 'Комета', matter: 'ordinary', type: 'small', mass: 0.00000
 whiteDwarf: { label: 'Белый карлик', matter: 'ordinary', type: 'star', mass: 0.55, radius: 3.2, glow: 3.2, life: 155, c1: '#f8fcff', c2: '#8cc7ff', catalog: true, desc: 'Угасшее ядро звезды — очень плотное светящееся тело.' },
 neutronStar: { label: 'Нейтронная звезда', matter: 'ordinary', type: 'star', mass: 1.45, radius: 2.2, glow: 5.0, life: 0, c1: '#eafdff', c2: '#76a9ff', catalog: true, desc: 'Сверхплотный остаток сверхновой: масса Солнца в объёме города.' },
 pulsar: { label: 'Пульсар', matter: 'ordinary', type: 'star', mass: 1.4, radius: 2.3, glow: 5.0, life: 0, c1: '#d9f9ff', c2: '#6c8dff', catalog: true, desc: 'Быстро вращающаяся нейтронная звезда с узкими лучами.' },
-blackHole: { label: 'Чёрная дыра', matter: 'ordinary', type: 'hole', mass: 12, radius: 10.5, glow: 2.6, life: 0, c1: '#ffd18f', c2: '#ff6b32', catalog: true, desc: 'Область искривлённого пространства, из которой не может выйти даже свет.' },
+blackHole: { label: 'Чёрная дыра', matter: 'ordinary', type: 'hole', mass: 12, radius: 10.5, glow: 2.6, life: 0, c1: '#ffd18f', c2: '#ff6b32', catalog: true, desc: 'Область искривлённого пространства, из которой не может выйти даже свет. Поглощая вещество, растёт до предела — а затем взрывается белой дырой.' },
+whiteHole: { label: 'Белая дыра', matter: 'ordinary', type: 'hole', mass: 6, radius: 8.6, glow: 5.2, life: WHITE_HOLE_LIFE, c1: '#ffffff', c2: '#9fe4ff', catalog: false, desc: 'Временный выход из горизонта: отталкивает и разбрасывает вещество и планеты, пока не рассеется.' },
 quasar: { label: 'Квазар', matter: 'ordinary', type: 'hole', mass: 85, radius: 9.0, glow: 3.4, life: 210, c1: '#fff6dd', c2: '#ff9a4f', catalog: true, desc: 'Активное ядро далёкой галактики с ярким диском и узкими струями.' },
 nebula: { label: 'Туманность', matter: 'ordinary', type: 'cloud', mass: 22, radius: 26, glow: 2.0, life: 0, c1: '#e3a1ff', c2: '#5968ff', catalog: true, desc: 'Рассеянный газ и пыль, из которого рождаются звёзды.' },
 cluster: { label: 'Шаровое скопление', matter: 'ordinary', type: 'cloud', mass: 240, radius: 13.5, glow: 2.2, life: 0, c1: '#ffe5b0', c2: '#ffac62', catalog: true, desc: 'Плотное скопление древних звёзд на общей орбите.' },
@@ -2711,6 +2722,10 @@ phase: isFiniteNum(raw.phase) ? raw.phase : 0,
 alpha: isFiniteNum(raw.alpha) ? clamp(raw.alpha, 0, 1) : 1,
 fixed: !!raw.fixed,
 core: !!raw.core,
+pinned: !!raw.pinned,
+pinX: isFiniteNum(raw.pinX) ? raw.pinX : 0,
+pinY: isFiniteNum(raw.pinY) ? raw.pinY : 0,
+pinGalaxy: typeof raw.pinGalaxy === 'string' ? raw.pinGalaxy : null,
 };
 if (Array.isArray(raw.lifeList)) {
 body.lifeList = raw.lifeList
@@ -3427,6 +3442,7 @@ phase: rng() * TAU,
 alpha: 1,
 core: false,
 fixed: false,
+pinned: false,
 orbitGalaxy: g.id,
 palette: Math.floor(rng() * 6),
 aroundStar: star.id,
@@ -3984,7 +4000,7 @@ function stepSatellitesPass(u, h) {
 let byId = null;
 for (let i = 0; i < u.bodies.length; i++) {
 const b = u.bodies[i];
-if (b.dead || b.fixed || b.core || b.held) continue;
+if (b.dead || b.fixed || b.core || b.held || b.pinned) continue;
 if (!b.aroundStar && !b.orbitHole) continue;
 if (!byId) {
 byId = new Map();
@@ -4031,10 +4047,21 @@ const ays = new Float64Array(n);
 const galaxies = u.galaxies || [];
 const nGal = galaxies.length;
 
+// Зафиксированные относительно галактики тела движутся точно вместе с её ядром.
+for (let i = 0; i < n; i++) {
+const b = bodies[i];
+if (!b || b.dead || !b.pinned) continue;
+const g = galaxyOf(u, b.pinGalaxy) || galaxyOfBody(u, b);
+b.x = (g ? g.x : 0) + (b.pinX || 0);
+b.y = (g ? g.y : 0) + (b.pinY || 0);
+b.vx = g ? (g.vx || 0) : 0;
+b.vy = g ? (g.vy || 0) : 0;
+}
+
 for (let i = 0; i < n; i++) {
 const b = bodies[i];
 if (b.dead) continue;
-if (b.fixed || b.core || b.held) continue;
+if (b.fixed || b.core || b.held || b.pinned) continue;
 if (b.aroundStar || b.orbitHole) continue;
 let ax = 0, ay = 0;
 
@@ -4059,7 +4086,8 @@ const dx = o.x - b.x;
 const dy = o.y - b.y;
 const d2 = dx * dx + dy * dy + SOFT2;
 const inv = 1 / (d2 * Math.sqrt(d2));
-const f = mu * o.mass * inv;
+// Белая дыра не притягивает, а отталкивает вещество.
+const f = (o.kind === 'whiteHole' ? -1 : 1) * mu * o.mass * inv;
 ax += dx * f;
 ay += dy * f;
 }
@@ -4069,7 +4097,7 @@ ays[i] = ay;
 
 for (let i = 0; i < n; i++) {
 const b = bodies[i];
-if (b.dead || b.fixed || b.core || b.held) continue;
+if (b.dead || b.fixed || b.core || b.held || b.pinned) continue;
 if (b.aroundStar || b.orbitHole) continue;
 b.vx += axs[i] * h;
 b.vy += ays[i] * h;
@@ -4084,7 +4112,7 @@ const mu = G_CORE * u.gravity;
 const attractors = [];
 for (const b of u.bodies) {
 if (b.dead) continue;
-if (b.fixed || b.core || b.mass >= 15) attractors.push(b);
+if (b.fixed || b.core || b.mass >= 15 || b.kind === 'whiteHole') attractors.push(b);
 }
 const cores = allCores(u);
 const maxR2 = Math.pow((u.extent || 360) * 3.8, 2);
@@ -4111,7 +4139,7 @@ const dx = o.x - d.x;
 const dy = o.y - d.y;
 const d2 = dx * dx + dy * dy + 36;
 const inv = 1 / (d2 * Math.sqrt(d2));
-const f = mu * o.mass * inv;
+const f = (o.kind === 'whiteHole' ? -1 : 1) * mu * o.mass * inv;
 ax += dx * f;
 ay += dy * f;
 }
@@ -4394,6 +4422,18 @@ const k = b.kind;
 const cfg = KINDS[k];
 if (!cfg) continue;
 
+if (k === 'whiteHole') {
+if (b.life > 0 && b.age >= b.life) {
+b.dead = true;
+addExplosion(u, b.x, b.y, Math.min(84, 30 + b.radius * 1.8), '#f2fbff', 12);
+emitDust(u, b.x, b.y, 5, b.vx, b.vy);
+addEvent(u, 'Белая дыра рассеялась', 'cyan');
+} else if (b.life > 0 && b.age > b.life * 0.72) {
+b.alpha = Math.max(0.2, (b.alpha ?? 1) - h * 0.35);
+}
+continue;
+}
+
 if (PROMOTE[k] && b.age >= b.life) {
 promoteBody(u, b);
 continue;
@@ -4424,9 +4464,9 @@ const antis = bodies.filter(b => !b.dead && b.matter === 'antimatter');
 if (!antis.length) return;
 
 for (const a of antis) {
-if (a.dead) continue;
+if (a.dead || a.pinned) continue;
 for (const o of bodies) {
-if (o === a || o.dead) continue;
+if (o === a || o.dead || o.pinned) continue;
 if (o.matter === 'antimatter' || o.matter === 'dark') continue;
 const cfg = KINDS[o.kind];
 if (!cfg) continue;
@@ -4435,7 +4475,7 @@ const dx = o.x - a.x;
 const dy = o.y - a.y;
 if (dx * dx + dy * dy > rad * rad) continue;
 
-if (o.fixed || o.core || o.kind === 'blackHole' || o.kind === 'quasar') {
+if (o.fixed || o.core || o.kind === 'blackHole' || o.kind === 'quasar' || o.kind === 'whiteHole') {
 a.dead = true;
 o.mass += a.mass * 0.35;
 addExplosion(u, o.x, o.y, 24 + a.radius * 2.4, '#ffd9fb', 8);
@@ -4459,7 +4499,7 @@ function handleCoreAccretion(u) {
 const cores = allCores(u);
 if (!cores.length) return;
 for (const b of u.bodies) {
-if (b.dead || b.fixed || b.core || b.held) continue;
+if (b.dead || b.fixed || b.core || b.held || b.pinned) continue;
 for (const core of cores) {
 const cr = core.radius;
 const dx = b.x - core.x;
@@ -4510,13 +4550,13 @@ return hole.radius * 4.6 + 8;
 // Чёрная дыра засасывает всё, что оказалось вплотную к её горизонту событий.
 function handleHoleAbsorption(u) {
 for (const hole of u.bodies) {
-if (hole.dead || hole.core || hole.compact) continue;
+if (hole.dead || hole.core || hole.compact || hole.kind === 'whiteHole') continue;
 const hk = KINDS[hole.kind];
 if (!hk || hk.type !== 'hole') continue;
 const absR = holeAbsorbRadius(hole);
 const absR2 = absR * absR;
 for (const b of u.bodies) {
-if (b === hole || b.dead || b.fixed || b.core || b.held) continue;
+if (b === hole || b.dead || b.fixed || b.core || b.held || b.pinned) continue;
 const bc = KINDS[b.kind];
 if (!bc || bc.type === 'cloud' || bc.type === 'hole') continue;
 const dx = b.x - hole.x;
@@ -4531,19 +4571,71 @@ function absorbByHole(u, hole, b) {
 const cfg = KINDS[b.kind];
 b.dead = true;
 hole.mass += b.mass;
-hole.radius = clamp(Math.cbrt(hole.mass) * 4.4, hole.radius, 46);
+// Дыра растёт только пока не достигла предела, затем взрывается белой дырой.
+const grow = b.mass >= 0.05
+? Math.min(2.2, b.radius * 0.11)
+: Math.min(0.5, b.radius * 0.09);
+hole.radius = Math.min(HOLE_MAX_RADIUS, hole.radius + grow);
 addRing(u, hole.x, hole.y, hole.radius * 2.6, '#ffcf8a', 0.9, 2.4);
 addFlash(u, hole.x, hole.y, hole.radius * 3.6, '#ffc27a', 0.45);
 if (b.mass >= 0.05 && cfg) {
 addEvent(u, `Чёрная дыра засосала: ${cfg.label.toLowerCase()}`, 'violet');
 }
+if (!hole.core && hole.radius >= HOLE_MAX_RADIUS - 1e-6) burstIntoWhiteHole(u, hole);
+}
+
+// Чёрная дыра достигла максимального размера и взрывается белой дырой:
+// ударная волна разбрасывает планеты и тела от места взрыва.
+function burstIntoWhiteHole(u, hole) {
+if (!hole || hole.dead || hole.core) return;
+if (hole.kind !== 'blackHole' && hole.kind !== 'quasar') return;
+const R = HOLE_BLAST_RADIUS;
+const R2 = R * R;
+addExplosion(u, hole.x, hole.y, Math.min(90, 34 + hole.radius * 1.6), '#eaf8ff', 16);
+addRing(u, hole.x, hole.y, 52, '#bff0ff', 1.6, 3.4);
+addFlash(u, hole.x, hole.y, 78, '#ffffff', 0.8);
+addSparks(u, hole.x, hole.y, 40, '#d7f6ff', 12);
+emitDust(u, hole.x, hole.y, 10, hole.vx, hole.vy);
+for (const b of u.bodies) {
+if (b === hole || b.dead || b.core || b.secondaryCore || b.fixed || b.pinned) continue;
+const bc = KINDS[b.kind];
+if (!bc || bc.type === 'hole' || bc.type === 'cloud') continue;
+const dx = b.x - hole.x;
+const dy = b.y - hole.y;
+const d2 = dx * dx + dy * dy;
+if (d2 > R2) continue;
+const d = Math.sqrt(d2) || 0.001;
+const k = 1 - d / R;
+const push = 14 + 68 * k;
+const nx = dx / d;
+const ny = dy / d;
+b.vx = b.vx * 0.35 + nx * push;
+b.vy = b.vy * 0.35 + ny * push;
+if (b.orbitHole !== undefined) delete b.orbitHole;
+if (b.aroundStar !== undefined) delete b.aroundStar;
+delete b.orbitR;
+delete b.orbitPhase;
+delete b.orbitDir;
+delete b.orbitPhase0;
+delete b.ejected;
+delete b._outFlag;
+}
+hole.kind = 'whiteHole';
+hole.matter = 'ordinary';
+hole.mass = Math.max(1, hole.mass * 0.5);
+hole.radius = Math.max(4, hole.radius * 0.82);
+hole.age = 0;
+hole.life = WHITE_HOLE_LIFE;
+hole.alpha = 1;
+delete hole._kicked;
+addEvent(u, 'Чёрная дыра взорвалась белой дырой — вещество и планеты разлетаются', 'cyan');
 }
 
 // Тела, проходящие на некотором расстоянии от чёрной дыры, не разлетаются в стороны,
 // а захватываются на круговую орбиту вокруг неё и крутятся только вокруг чёрной дыры.
 function handleHoleCapture(u) {
 for (const hole of u.bodies) {
-if (hole.dead || hole.core || hole.compact) continue;
+if (hole.dead || hole.core || hole.compact || hole.kind === 'whiteHole') continue;
 const hk = KINDS[hole.kind];
 if (!hk || hk.type !== 'hole') continue;
 const absR = holeAbsorbRadius(hole);
@@ -4552,7 +4644,7 @@ const capR2 = capR * capR;
 const abs2 = absR * absR;
 const muH = G_CORE * u.gravity * Math.max(0.01, hole.mass);
 for (const b of u.bodies) {
-if (b === hole || b.dead || b.fixed || b.core || b.held) continue;
+if (b === hole || b.dead || b.fixed || b.core || b.held || b.pinned) continue;
 if (b.aroundStar || b.orbitHole) continue;
 const bc = KINDS[b.kind];
 if (!bc || bc.type === 'cloud' || bc.type === 'hole') continue;
@@ -4596,12 +4688,14 @@ const n = bs.length;
 
 for (let i = 0; i < n; i++) {
 const a = bs[i];
-if (a.dead || a.fixed || a.core) continue;
+if (a.dead || a.fixed || a.core || a.pinned) continue;
+if (a.kind === 'whiteHole') continue;
 
 for (let j = i + 1; j < n; j++) {
 if (a.dead) break;
 const b = bs[j];
-if (b.dead || b.fixed || b.core) continue;
+if (b.dead || b.fixed || b.core || b.pinned) continue;
+if (b.kind === 'whiteHole') continue;
 if (a.matter === 'antimatter' || b.matter === 'antimatter') continue;
 if (a.matter === 'dark' || b.matter === 'dark') continue;
 const ka = KINDS[a.kind];
@@ -4639,7 +4733,7 @@ const oldR = heavy.radius;
 heavy.x = nx; heavy.y = ny;
 heavy.vx = nvx; heavy.vy = nvy;
 heavy.mass = total;
-heavy.radius = clamp(Math.cbrt(total) * 4.4, Math.max(5.5, oldR * 0.92), 46);
+heavy.radius = clamp(Math.cbrt(total) * 4.4, Math.max(5.5, oldR * 0.92), HOLE_MAX_RADIUS);
 heavy.age = 0;
 heavy.life = 0;
 delete heavy._kicked;
@@ -4654,6 +4748,7 @@ addRing(u, nx, ny, heavy.radius * 2.5, '#ffd08a', 1.2, 3.2);
 addFlash(u, nx, ny, heavy.radius * 4.6, '#ffc27a', 0.6);
 addSparks(u, nx, ny, heavy.radius * 2.4, '#ffe0b0', 7);
 addEvent(u, 'Чёрные дыры слились в одну большую', 'violet');
+if (!heavy.core && heavy.radius >= HOLE_MAX_RADIUS - 1e-6) burstIntoWhiteHole(u, heavy);
 continue;
 }
 
@@ -4747,7 +4842,7 @@ function noteEscapes(u) {
 const limit = Math.max(320, (u.extent || 360) * 1.55);
 const limit2 = limit * limit;
 for (const b of u.bodies) {
-if (b.dead || b.fixed || b.core || b.held || b._outFlag) continue;
+if (b.dead || b.fixed || b.core || b.held || b.pinned || b._outFlag) continue;
 const r2 = b.x * b.x + b.y * b.y;
 if (r2 <= limit2) continue;
 if (b.x * b.vx + b.y * b.vy <= 0) continue;
@@ -4782,7 +4877,7 @@ const rest = [];
 for (let i = 0; i < u.bodies.length; i++) {
 const b = u.bodies[i];
 // Ядра, планеты систем и спутники чёрных дыр не выкидываются при чистке.
-if (b.core || b.fixed || b.aroundStar || b.orbitHole) keep.push(b);
+if (b.core || b.fixed || b.pinned || b.aroundStar || b.orbitHole) keep.push(b);
 else rest.push(b);
 }
 rest.sort((p, q) => q.mass - p.mass);
@@ -5002,6 +5097,10 @@ phase: u.rng() * TAU,
 alpha: 1,
 core: false,
 fixed: false,
+pinned: false,
+pinX: 0,
+pinY: 0,
+pinGalaxy: null,
 userMade: true,
 orbitGalaxy: gal ? gal.id : undefined,
 };
@@ -6019,6 +6118,89 @@ ctx.restore();
 ctx.restore();
 }
 
+function drawWhiteHoleBody(u, b, now, c1, c2, alpha) {
+const r = b.radius;
+const phase = b.phase || 0;
+const puls = 1 + Math.sin(now * 2.4 + phase) * 0.05;
+const fade = b.life > 0 ? clamp(1 - (b.age || 0) / Math.max(1, b.life), 0, 1) : 1;
+
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+
+// Огромное белое сияние — белая дыра выбрасывает энергию наружу.
+const haloR = r * (5.2 + 2.4 * fade) * puls;
+const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, haloR);
+halo.addColorStop(0, `rgba(255,255,255,${0.42 * alpha})`);
+halo.addColorStop(0.3, `rgba(170,232,255,${0.22 * alpha})`);
+halo.addColorStop(0.65, `rgba(120,200,255,${0.08 * alpha})`);
+halo.addColorStop(1, 'rgba(120,200,255,0)');
+ctx.fillStyle = halo;
+ctx.beginPath();
+ctx.arc(0, 0, haloR, 0, TAU);
+ctx.fill();
+
+// Расходящиеся лучи-выбросы.
+ctx.save();
+ctx.rotate(now * 0.35 + phase);
+for (let k = 0; k < 8; k++) {
+const ang = k * (TAU / 8) + phase;
+const len = r * (3.4 + 2.6 * fade) * (0.8 + 0.2 * Math.sin(now * 3 + k));
+const ray = ctx.createLinearGradient(0, 0, Math.cos(ang) * len, Math.sin(ang) * len);
+ray.addColorStop(0, `rgba(255,255,255,${0.5 * alpha})`);
+ray.addColorStop(1, 'rgba(180,235,255,0)');
+ctx.strokeStyle = ray;
+ctx.lineWidth = Math.max(1, r * 0.14);
+ctx.lineCap = 'round';
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+ctx.stroke();
+}
+ctx.restore();
+
+// Кольца выброшенного вещества.
+for (let i = 0; i < 2; i++) {
+const rr = r * (2.2 + i * 0.9) * puls;
+ctx.strokeStyle = i === 0 ? `rgba(255,255,255,${0.5 * alpha})` : `rgba(160,228,255,${0.35 * alpha})`;
+ctx.lineWidth = Math.max(0.9, r * (0.12 - i * 0.04));
+ctx.beginPath();
+ctx.ellipse(0, 0, rr, rr * 0.42, 0.3 + i * 0.4, 0, TAU);
+ctx.stroke();
+}
+
+// Частицы, летящие от центра.
+for (let k = 0; k < 7; k++) {
+const ang = phase + k * 1.9 + now * 0.6;
+const rr = r * (1.5 + ((now * 0.9 + k * 0.37) % 1) * 3.2);
+ctx.fillStyle = k % 2 ? 'rgba(255,250,235,0.85)' : 'rgba(170,230,255,0.65)';
+ctx.beginPath();
+ctx.arc(Math.cos(ang) * rr, Math.sin(ang) * rr, 1.2, 0, TAU);
+ctx.fill();
+}
+
+// Светящееся ядро.
+ctx.globalCompositeOperation = 'source-over';
+ctx.globalAlpha = alpha * (0.6 + 0.4 * fade);
+const core = ctx.createRadialGradient(-r * 0.2, -r * 0.25, r * 0.05, 0, 0, r * 1.05);
+core.addColorStop(0, '#ffffff');
+core.addColorStop(0.5, '#e6f8ff');
+core.addColorStop(0.85, '#9fe0ff');
+core.addColorStop(1, '#5fb6ff');
+ctx.fillStyle = core;
+ctx.beginPath();
+ctx.arc(0, 0, r, 0, TAU);
+ctx.fill();
+
+ctx.globalCompositeOperation = 'lighter';
+ctx.strokeStyle = `rgba(255,255,255,${0.9 * alpha})`;
+ctx.lineWidth = Math.max(1.1, r * 0.08);
+ctx.beginPath();
+ctx.arc(0, 0, r + Math.max(1.2, r * 0.07), 0, TAU);
+ctx.stroke();
+
+ctx.restore();
+}
+
 function drawCometBody(b, now, c1, c2, alpha) {
 const r = b.radius;
 const ang = Math.atan2(b.vy || 0, b.vx || 0);
@@ -6163,6 +6345,12 @@ return;
 
 if (b.kind === 'blackHole' || b.kind === 'quasar') {
 drawBlackHoleBody(u, b, now, c1, c2, alpha);
+ctx.restore();
+return;
+}
+
+if (b.kind === 'whiteHole') {
+drawWhiteHoleBody(u, b, now, c1, c2, alpha);
 ctx.restore();
 return;
 }
@@ -6834,7 +7022,7 @@ const hover = app.pointer.overCanvas ? bodyAtScreen(u, app.pointer.x, app.pointe
 canvas.style.cursor = (hover && !hover.fixed && !hover.core) ? 'crosshair' : 'default';
 } else if (app.tool === 'move') {
 const hover = app.pointer.overCanvas ? bodyAtScreen(u, app.pointer.x, app.pointer.y) : null;
-canvas.style.cursor = (hover && !hover.fixed && !hover.core) ? 'move' : 'grab';
+canvas.style.cursor = (hover && !hover.fixed && !hover.core && !hover.pinned) ? 'move' : 'grab';
 } else {
 const hover = app.pointer.overCanvas ? bodyAtScreen(u, app.pointer.x, app.pointer.y) : null;
 canvas.style.cursor = hover ? 'pointer' : 'grab';
@@ -6914,6 +7102,7 @@ return `<button class="species-btn${active ? ' active' : ''}" type="button" data
 }
 
 function bodyStatus(b) {
+if (b.pinned) return 'зафиксирована относительно галактики';
 switch (b.kind) {
 case 'protostar':
 case 'darkProtostar':
@@ -6931,6 +7120,8 @@ case 'blackHole':
 return b.core ? 'ядро галактики' : (b.secondaryCore ? 'ядро галактики-спутника' : 'аккрецирует вещество');
 case 'quasar':
 return 'активно поглощает материю';
+case 'whiteHole':
+return 'взрывается и разбрасывает вещество';
 case 'planet':
 return 'обращается по орбите';
 case 'moon':
@@ -6995,6 +7186,47 @@ ${rows ? `<div class="life-list">${rows}</div>` : '<p class="life-empty">На п
 </div>`;
 }
 
+// Зафиксировать тело относительно галактики: оно движется вместе с её ядром
+// и не реагирует на притяжение и столкновения, пока его не открепят.
+function pinBody(u, b, on) {
+if (!u || !b || b.fixed || b.core) return;
+if (on) {
+const g = galaxyOfBody(u, b);
+b.pinned = true;
+b.pinX = b.x - (g ? g.x : 0);
+b.pinY = b.y - (g ? g.y : 0);
+b.pinGalaxy = g ? g.id : null;
+delete b.aroundStar;
+delete b.orbitHole;
+delete b.orbitR;
+delete b.orbitPhase;
+delete b.orbitDir;
+delete b.orbitPhase0;
+delete b.ejected;
+delete b._outFlag;
+b.vx = g ? (g.vx || 0) : 0;
+b.vy = g ? (g.vy || 0) : 0;
+if (g && !b.orbitGalaxy) b.orbitGalaxy = g.id;
+} else {
+b.pinned = false;
+const ov = orbitVelocityAt(u, b.x, b.y);
+b.vx = ov.vx;
+b.vy = ov.vy;
+delete b._outFlag;
+}
+}
+
+function togglePinSelected() {
+const u = activeUniverse();
+if (!u || !app.selId) return;
+const b = u.bodies.find(x => x.id === app.selId && !x.dead);
+if (!b || b.fixed || b.core) return;
+pinBody(u, b, !b.pinned);
+addEvent(u, b.pinned ? 'Тело зафиксировано относительно галактики' : 'Тело откреплено и снова движется по орбите', 'cyan');
+saveLibrary();
+renderInspector();
+}
+
 function renderInspector() {
 const u = activeUniverse();
 if (!u) return;
@@ -7031,6 +7263,7 @@ const desc = b.core
 ? 'Второе ядро взаимодействующей системы. Обращается вокруг главной чёрной дыры и искажает орбиты соседних звёзд.'
 : cfg.desc);
 const ageText = (b.fixed || b.core) ? 'с рождения' : fmtTime(b.age);
+const pinLabel = b.pinned ? 'Открепить от галактики' : 'Зафиксировать относительно галактики';
 
 el.inspector.innerHTML = `<div class="insp-head">
 <span class="glyph" data-kind="${b.kind}" style="${glyphStyle(b.kind)}" aria-hidden="true"></span>
@@ -7047,7 +7280,7 @@ el.inspector.innerHTML = `<div class="insp-head">
 <div><dt>До ядра</dt><dd>${Math.round(dist)} ед.</dd></div>
 </dl>
 ${renderLifePanel(u, b)}
-${(b.fixed || b.core) ? '' : '<div class="insp-actions"><button class="btn danger" type="button" data-delete-selected="1">Удалить объект</button></div>'}`;
+${(b.fixed || b.core) ? '' : `<div class="insp-actions"><button class="btn" type="button" data-pin-selected="1">${esc(pinLabel)}</button><button class="btn danger" type="button" data-delete-selected="1">Удалить объект</button></div>`}`;
 }
 
 // Кнопка в инспекторе: поселить выбранный вид на планету.
@@ -7421,6 +7654,8 @@ const b = u.bodies.find(x => x.id === bodyId && !x.dead);
 return b ? plantLifeOn(u, b, speciesId) : false;
 },
 settleBody: settleMovedBody,
+pinBody,
+togglePinSelected,
 state() {
 const u = activeUniverse();
 if (!u) return { mode: app.mode, phase: app.phase, pressure: app.pressure, library: app.library.length };
@@ -7790,7 +8025,7 @@ return;
 const hit = bodyAtScreen(u, x, y);
 
 if (app.tool === 'move') {
-if (hit && !hit.fixed && !hit.core) {
+if (hit && !hit.fixed && !hit.core && !hit.pinned) {
 hit.held = true;
 const hw = screenToWorld(u, x, y);
 app.moveDrag = { id: hit.id, ox: hit.x - hw.x, oy: hit.y - hw.y, sx: x, sy: y, moved: false };
@@ -7807,7 +8042,7 @@ return;
 }
 
 if (app.tool === 'orbit') {
-if (hit && !hit.fixed && !hit.core) {
+if (hit && !hit.fixed && !hit.core && !hit.pinned) {
 releaseDrags();
 app.orbitDrag = { id: hit.id, sx: x, sy: y, curX: x, curY: y };
 app.selId = hit.id;
@@ -8307,6 +8542,8 @@ if (activeBtn) activeBtn.focus();
 el.inspector.addEventListener('click', e => {
 const del = e.target.closest('[data-delete-selected]');
 if (del) { deleteSelectedBody(); return; }
+const pin = e.target.closest('[data-pin-selected]');
+if (pin) { togglePinSelected(); return; }
 const life = e.target.closest('[data-add-life]');
 if (life) {
 addLifeToPlanet(life.dataset.addLife);

@@ -1,8 +1,8 @@
 {
   "name": "nachalo",
   "productName": "Nachalo",
-  "version": "1.2.0",
-  "description": "НАЧАЛО — симулятор вселенных",
+  "version": "1.3.0",
+  "description": "РќРђР§РђР›Рћ вЂ” СЃРёРјСѓР»СЏС‚РѕСЂ РІСЃРµР»РµРЅРЅС‹С…",
   "main": "main.cjs",
   "private": true,
   "author": "shokovri-hue",
@@ -19,7 +19,7 @@
   "build": {
     "appId": "com.shokovri.nachalo",
     "productName": "Nachalo",
-    "copyright": "© 2026 shokovri-hue",
+    "copyright": "В© 2026 shokovri-hue",
     "electronVersion": "33.4.11",
     "asar": true,
     "compression": "normal",
@@ -61,8 +61,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "НАЧАЛО",
-      "uninstallDisplayName": "НАЧАЛО — симулятор вселенных",
+      "shortcutName": "РќРђР§РђР›Рћ",
+      "uninstallDisplayName": "РќРђР§РђР›Рћ вЂ” СЃРёРјСѓР»СЏС‚РѕСЂ РІСЃРµР»РµРЅРЅС‹С…",
       "installerLanguages": [
         "ru_RU"
       ],
