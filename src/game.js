@@ -343,6 +343,7 @@ planetHudName: $('#planetHudName'),
 planetHudSpecies: $('#planetHudSpecies'),
 planetScore: $('#planetScore'),
 planetWood: $('#planetWood'),
+planetSaplings: $('#planetSaplings'),
 planetToolNone: $('#planetToolNone'),
 planetToolTree: $('#planetToolTree'),
 planetPhoneBtn: $('#planetPhoneBtn'),
@@ -5191,6 +5192,12 @@ window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(playerProgress));
 refreshRocketUI();
 }
 
+function refreshSaplingHud() {
+if (!el.planetSaplings) return;
+const g = app.planetGame;
+el.planetSaplings.textContent = String(g ? (g.saplingStock || 0) : 0);
+}
+
 function refreshRocketUI() {
 if (el.menuCrystalCount) el.menuCrystalCount.textContent = String(playerProgress.crystals);
 if (el.planetScore) el.planetScore.textContent = String(playerProgress.crystals);
@@ -5405,6 +5412,8 @@ wood: 0,
 tools: 'hands',
 phoneOpen: false,
 trees,
+saplings: [],
+saplingStock: 0,
 time: 0,
 camX: -W * 0.42,
 player: { x: 0, y: p0, vx: 0, vy: 0, onGround: true, facing: 1, walk: 0 },
@@ -5430,6 +5439,7 @@ if (el.planetGfxMode) el.planetGfxMode.textContent = REALISTIC_GFX ? 'Графи
 if (el.planetHint) el.planetHint.textContent = REALISTIC_GFX
 ? 'WASD / стрелки — идти · Shift — бег · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти'
 : 'WASD / стрелки — идти · Пробел — прыжок · F — рубить/сажать дерево · T — телефон · Esc — выйти';
+refreshSaplingHud();
 document.title = pname + ' — поверхность планеты';
 updateCursor();
 return true;
@@ -5480,6 +5490,8 @@ if (!g || !Array.isArray(g.trees)) return false;
 const px = g.player.x;
 // Рядом уже есть дерево — сначала рубим его.
 if (nearestTreeIndex(g.trees, px, 80) >= 0) return false;
+// Сажаем только из запаса: каждое срубленное дерево даёт два саженца.
+if ((g.saplingStock || 0) <= 0) return false;
 if (!Array.isArray(g.saplings)) g.saplings = [];
 if (g.trees.length + g.saplings.length >= 60) return false;
 // Сажаем на расстоянии пары шагов от игрока.
@@ -5487,6 +5499,8 @@ const tx = Math.round(clamp(px + g.player.facing * 46, -4000, 4000));
 if (g.trees.some(t => Math.abs(t - tx) < 24)) return false;
 if (g.saplings.some(s => Math.abs(s.x - tx) < 24)) return false;
 g.saplings.push({ x: tx, age: 0 });
+g.saplingStock -= 1;
+refreshSaplingHud();
 if (el.planetWood) el.planetWood.textContent = String(g.wood || 0);
 return true;
 }
@@ -5499,9 +5513,12 @@ g.trees.splice(idx, 1);
 if (Array.isArray(g.saplings)) g.saplings = g.saplings.filter(s => s.x !== tx);
 const wood = axeBonus;
 g.wood = (g.wood || 0) + wood;
+// С дерева — два саженца.
+g.saplingStock = (g.saplingStock || 0) + 2;
 playerProgress.wood = (playerProgress.wood || 0) + wood;
 savePlayerProgress();
 if (el.planetWood) el.planetWood.textContent = String(g.wood);
+refreshSaplingHud();
 }
 
 function setPlanetTool(tool) {
@@ -5555,7 +5572,8 @@ add('Пригодность', Math.round(hab * 100) + '%');
 add('Видов жизни', String(speciesN));
 add('Население', String(pop));
 add('Деревьев', String(trees));
-add('Саженцев', String(saplings));
+add('Саженцев растёт', String(saplings));
+add('Саженцев в запасе', String(g.saplingStock || 0));
 add('Гравитация', g.gravity.toFixed(2) + ' g');
 if (b) {
 add('Радиус', b.radius.toFixed(1) + ' ед.');
@@ -5632,6 +5650,7 @@ fuel: rocketStats().fuelMax,
 fuelMax: rocketStats().fuelMax,
 shield: rocketStats().shield,
 angle: -Math.PI / 2,
+heading: -Math.PI / 2,
 time: 0,
 landedOn: planet.id,
 landedAt: 0,
@@ -5650,18 +5669,26 @@ return true;
 function updateRocketHud() {
 const r = app.rocketGame;
 if (!r) return;
-if (el.rocketFuel) el.rocketFuel.textContent = String(Math.round(r.fuel));
+if (el.rocketFuel) el.rocketFuel.textContent = String(Math.ceil(r.fuel));
 if (el.rocketShield) el.rocketShield.textContent = String(r.shield);
 if (el.rocketSpeed) el.rocketSpeed.textContent = String(Math.round(Math.hypot(r.vx, r.vy)));
 const u = activeUniverse();
 const near = u ? nearestPlanetTo(u, r.x, r.y, 260) : null;
-const canLand = near && (near.id !== r.planetId || Math.hypot(near.x - r.x, near.y - r.y) > near.radius + 70);
+const canLand = near && (near.id !== r.planetId || Math.hypot(near.x - r.x, near.y - r.y) > near.radius + 30);
 if (el.rocketHudInfo) {
-el.rocketHudInfo.textContent = canLand
+const dead = r.fuel <= 0;
+el.rocketHudInfo.textContent = dead
+? 'Двигатель заглох: топливо кончилось · A/D — разворот · F — посадка'
+: (canLand
 ? 'В космосе · F / пробел — сесть на планету ' + planetDisplayName(near)
-: 'В космосе · WASD / стрелки — рулить, W / ↑ — тяга';
+: 'В космосе · A/D — поворот, W — тяга, S — тормоз');
 }
 }
+
+const ROCKET_TURN_RATE = 3.2;
+const ROCKET_THRUST = 560;
+const ROCKET_RETRO = 0.75;
+const ROCKET_DAMP = 0.22;
 
 function updateRocketGame(dt) {
 const r = app.rocketGame;
@@ -5672,15 +5699,29 @@ r.time += dt;
 app._rocketLandGrace = Math.max(0, (app._rocketLandGrace || 0) - dt);
 const keys = app.planetKeys || (app.planetKeys = new Set());
 const st = rocketStats();
-const thrustDir = (keys.has('KeyA') || keys.has('ArrowLeft') ? -1 : 0) + (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
-const thrustUp = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + (keys.has('KeyS') || keys.has('ArrowDown') ? -1 : 0);
-r.vx += thrustDir * 220 * st.thrust * dt;
-r.vy -= thrustUp * 220 * st.thrust * dt;
-if ((thrustDir !== 0 || thrustUp !== 0) && r.fuel > 0) r.fuel = Math.max(0, r.fuel - dt * 6);
-if (r.fuel <= 0) { r.vx *= Math.exp(-0.4 * dt); r.vy *= Math.exp(-0.4 * dt); }
+const turn = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+const forward = keys.has('KeyW') || keys.has('ArrowUp');
+const retro = keys.has('KeyS') || keys.has('ArrowDown');
+r.angle = (r.angle || 0) + turn * ROCKET_TURN_RATE * dt;
+const cosA = Math.cos(r.angle), sinA = Math.sin(r.angle);
+const engineOn = r.fuel > 0;
+if (engineOn && forward) {
+const acc = ROCKET_THRUST * st.thrust * dt;
+r.vx += cosA * acc;
+r.vy += sinA * acc;
+r.fuel = Math.max(0, r.fuel - dt * 4.5);
+} else if (engineOn && retro) {
+const acc = ROCKET_THRUST * st.thrust * ROCKET_RETRO * dt;
+r.vx -= cosA * acc;
+r.vy -= sinA * acc;
+r.fuel = Math.max(0, r.fuel - dt * 3);
+}
+// Топливо кончилось — двигатель заглох: тяги нет (но поворачивать ракету можно).
+// Лёгкое торможение космической среды: ракета не «улетает» от любого касания и лучше слушается.
+const drag = Math.exp(-ROCKET_DAMP * dt);
+r.vx *= drag; r.vy *= drag;
 r.x += r.vx * dt;
 r.y += r.vy * dt;
-r.angle = Math.atan2(r.vy, r.vx);
 // Соприкосновение с планетой: мягко — посадка, жёстко — отскок (щит смягчает удар).
 const surf = nearestPlanetTo(u, r.x, r.y, 400);
 if (surf) {
@@ -5688,7 +5729,7 @@ const dx = r.x - surf.x, dy = r.y - surf.y;
 const d = Math.hypot(dx, dy) || 1;
 if (d < surf.radius + 6) {
 const speed = Math.hypot(r.vx, r.vy);
-if (speed < 90 && app._rocketLandGrace <= 0) {
+if (speed < 95 && app._rocketLandGrace <= 0) {
 r.landedOn = surf.id;
 r.planetName = planetDisplayName(surf);
 exitRocketGame(true);
@@ -5706,7 +5747,7 @@ else { r.vx *= 0.5; r.vy *= 0.5; }
 }
 if (keys.has('KeyF') || keys.has('Space')) {
 const nearest = nearestPlanetTo(u, r.x, r.y, 260);
-if (nearest && (nearest.id !== r.planetId || Math.hypot(nearest.x - r.x, nearest.y - r.y) > nearest.radius + 70)) {
+if (nearest && (nearest.id !== r.planetId || Math.hypot(nearest.x - r.x, nearest.y - r.y) > nearest.radius + 30)) {
 r.landedOn = nearest.id;
 r.planetName = planetDisplayName(nearest);
 exitRocketGame(true);
@@ -5735,7 +5776,7 @@ const u = activeUniverse();
 if (!u) return;
 const p = nearestPlanetTo(u, r.x, r.y, 260);
 if (p) {
-if (p.id === r.planetId && Math.hypot(p.x - r.x, p.y - r.y) < p.radius + 70) return;
+if (p.id === r.planetId && Math.hypot(p.x - r.x, p.y - r.y) < p.radius + 30) return;
 r.landedOn = p.id;
 r.planetName = planetDisplayName(p);
 exitRocketGame(true);
@@ -5772,9 +5813,20 @@ ctx.beginPath(); ctx.ellipse(0, -4, 3.2, 3.2, 0, 0, TAU); ctx.fill();
 ctx.fillStyle = '#e0573e';
 ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(-13, 14); ctx.lineTo(-6, 10); ctx.closePath(); ctx.fill();
 ctx.beginPath(); ctx.moveTo(8, 6); ctx.lineTo(13, 14); ctx.lineTo(6, 10); ctx.closePath(); ctx.fill();
-const fl = (app.rocketGame && (app.planetKeys.has('KeyW') || app.planetKeys.has('ArrowUp'))) ? 14 + Math.random() * 8 : 5;
+const keys = app.planetKeys;
+const engineOn = r.fuel > 0;
+const thrusting = engineOn && keys && (keys.has('KeyW') || keys.has('ArrowUp'));
+const retro = engineOn && keys && (keys.has('KeyS') || keys.has('ArrowDown'));
+if (thrusting) {
+const fl = 16 + Math.random() * 10;
 ctx.fillStyle = '#ffb347';
 ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(0, 10 + fl); ctx.lineTo(4, 10); ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#fff3c4';
+ctx.beginPath(); ctx.moveTo(-2, 10); ctx.lineTo(0, 10 + fl * 0.55); ctx.lineTo(2, 10); ctx.closePath(); ctx.fill();
+} else if (retro) {
+ctx.fillStyle = '#8fd7ff';
+ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(0, -6 - 12 - Math.random() * 6); ctx.lineTo(8, -6); ctx.closePath(); ctx.fill();
+}
 ctx.restore();
 }
 
