@@ -8249,7 +8249,70 @@ const tree = mixHex(g.c2, g.c1, 0.4);
 const treeLight = mixHex(g.c1, '#ffffff', 0.42);
 const treeDark = mixHex(g.c2, '#0b0612', 0.3);
 const mist = mixHex(g.c1, g.c2, 0.45);
-return { top, mid, low, groundTop, groundMid, groundDeep, tree, treeLight, treeDark, mist };
+// Вода в тон планете: у фиолетовой планеты фиолетовый оттенок, у голубой — голубой.
+const water = mixHex('#66ccff', g.c2, 0.22);
+const waterDeep = mixHex('#154a8c', g.c2, 0.28);
+return { top, mid, low, groundTop, groundMid, groundDeep, tree, treeLight, treeDark, mist, water, waterDeep };
+}
+
+// ── Вода на поверхности планеты ─────────────────────────────────
+// Уровень воды подбирается так, чтобы вода занимала примерно 20–40% поверхности.
+function planetWaterLevel(seed) {
+const N = 160;
+const vals = [];
+for (let i = 0; i < N; i++) {
+const x = -4000 + (8000 * i) / (N - 1);
+vals.push(planetTerrainY(seed, x));
+}
+vals.sort((a, b) => a - b);
+return Math.round(vals[Math.floor(N * 0.68)] * 10) / 10;
+}
+
+function planetWaterAt(g, wx) {
+return !!g && g.waterLevel != null && planetTerrainY(g.seed, wx) > g.waterLevel;
+}
+
+function planetWaterCover(seed, level) {
+let n = 0, wet = 0;
+for (let x = -4000; x <= 4000; x += 40) {
+n++;
+if (planetTerrainY(seed, x) > level) wet++;
+}
+return n ? wet / n : 0;
+}
+
+function planetWaterFish(seed, level) {
+const rng = mulberry32(((seed ^ 0x5a17) >>> 0));
+const colors = ['#ffd27d', '#ff9b6b', '#9fe8ff', '#c3f5a2', '#ffc2e0'];
+const list = [];
+for (let x = -3800; x <= 3800; x += 130) {
+const tx = x + (rng() - 0.5) * 60;
+const ty = planetTerrainY(seed, tx);
+if (ty < level + 22) continue;
+if (rng() < 0.45) continue;
+list.push({
+homeX: tx,
+amp: 26 + rng() * 46,
+speed: 0.9 + rng() * 0.9,
+phase: rng() * TAU,
+depth: 10 + rng() * Math.min(46, ty - level - 14),
+size: 0.8 + rng() * 0.55,
+c: colors[Math.floor(rng() * colors.length)],
+});
+}
+return list;
+}
+
+// Сдвигает точку на ближайшее сухое место (используется для зданий на Земле).
+function drySpotNear(g, x) {
+if (g.waterLevel == null) return x;
+const ok = xx => planetTerrainY(g.seed, xx) <= g.waterLevel - 14;
+if (ok(x)) return x;
+for (let d = 40; d <= 1400; d += 40) {
+if (ok(x + d)) return x + d;
+if (ok(x - d)) return x - d;
+}
+return x;
 }
 
 const CRYSTAL_CELL = 320;
@@ -8261,6 +8324,7 @@ if (!cfg || cfg.type !== 'planet' || b.matter !== 'ordinary') return false;
 const pal = colorsFor(b);
 const seed = hashStr(b.id || 'planet') % 100000;
 const pname = planetDisplayName(b);
+const waterLevel = planetWaterLevel(seed);
 const species = [];
 for (const sp of (Array.isArray(b.lifeList) ? b.lifeList : [])) {
 const spc = speciesFor(sp.id);
@@ -8284,8 +8348,21 @@ const tx = Math.round((rng() - 0.5) * 4200);
 if (Math.abs(tx) < 70) continue;
 trees.push(tx);
 }
-b.trees = trees;
 }
+// Деревья растут только на суше: из воды их убираем, но не меньше 10 на сушу.
+trees = trees.filter(tx => planetTerrainY(seed, tx) <= waterLevel - 8);
+if (trees.length < 10) {
+const extra = mulberry32((seed ^ 0x3c5e) >>> 0);
+let guard = 0;
+while (trees.length < 10 && guard++ < 400) {
+const tx = Math.round((extra() - 0.5) * 7600);
+if (Math.abs(tx) < 60) continue;
+if (planetTerrainY(seed, tx) > waterLevel - 8) continue;
+if (trees.some(o => Math.abs(o - tx) < 30)) continue;
+trees.push(tx);
+}
+}
+b.trees = trees;
 const p0 = planetTerrainY(seed, 0);
 app.planetGame = {
 universeId: u.id,
@@ -8300,6 +8377,9 @@ gravity: clamp(0.72 + (b.radius / 5.4) * 0.12, 0.7, 1.05),
 species,
 creatures,
 collected: new Set(),
+waterLevel,
+waterCover: planetWaterCover(seed, waterLevel),
+fish: planetWaterFish(seed, waterLevel),
 score: 0,
 wood: 0,
 tools: 'hands',
@@ -8444,6 +8524,7 @@ g._toast = { text: text, until: g.time + (dur || 2.6) };
 
 function plantPlanetTreeAt(g, wx) {
 if (!g || !Array.isArray(g.trees)) return false;
+if (planetWaterAt(g, wx)) { showPlanetToast(g, 'Здесь вода — дерево не посадить'); return false; }
 if ((g.saplingStock || 0) <= 0) {
 showPlanetToast(g, 'Нет саженцев: срубите дерево — оно даёт 2 саженца');
 return false;
@@ -8480,12 +8561,24 @@ if (ti >= 0) {
 chopPlanetTree(g, ti);
 return;
 }
-plantPlanetTreeAt(g, g.camX + e.clientX);
+let wx = g.camX + e.clientX;
+// Курсор попал в воду — ищем ближайший сухой берег.
+if (planetWaterAt(g, wx)) {
+let found = null;
+for (let d = 30; d <= 600; d += 30) {
+if (!planetWaterAt(g, wx + d)) { found = wx + d; break; }
+if (!planetWaterAt(g, wx - d)) { found = wx - d; break; }
+}
+if (found === null) { showPlanetToast(g, 'Здесь вода — дерево не посадить'); return; }
+wx = found;
+}
+plantPlanetTreeAt(g, wx);
 }
 
 function plantPlanetTree(g) {
 if (!g || !Array.isArray(g.trees)) return false;
 const px = g.player.x;
+if (planetWaterAt(g, px)) { showPlanetToast(g, 'Здесь вода — дерево не посадить'); return false; }
 // Рядом уже есть дерево — сначала рубим его.
 if (nearestTreeIndex(g.trees, px, 80) >= 0) return false;
 // Сажаем только из запаса: каждое срубленное дерево даёт два саженца.
@@ -8494,6 +8587,7 @@ if (!Array.isArray(g.saplings)) g.saplings = [];
 if (g.trees.length + g.saplings.length >= 60) return false;
 // Сажаем на расстоянии пары шагов от игрока.
 const tx = Math.round(clamp(px + g.player.facing * 46, -4000, 4000));
+if (planetWaterAt(g, tx)) { showPlanetToast(g, 'Здесь вода — дерево не посадить'); return false; }
 if (g.trees.some(t => Math.abs(t - tx) < 24)) return false;
 if (g.saplings.some(s => Math.abs(s.x - tx) < 24)) return false;
 g.saplings.push({ x: tx, age: 0 });
@@ -8567,6 +8661,7 @@ add('Название', g.name);
 add('Тип', g.kindLabel);
 add('Цвет планеты', planetColorRu(g.c2));
 add('Пригодность', Math.round(hab * 100) + '%');
+add('Вода', Math.round((g.waterCover || 0) * 100) + '% поверхности');
 add('Видов жизни', String(speciesN));
 add('Население', String(pop));
 add('Деревьев', String(trees));
@@ -8636,6 +8731,8 @@ tree: '#3f8f4f',
 treeLight: '#a6e68f',
 treeDark: '#245a33',
 mist: '#c3dcff',
+water: '#63c9ff',
+waterDeep: '#17518f',
 };
 }
 
@@ -8777,7 +8874,11 @@ g.c2 = '#4c9f63';
 g.pal = earthPalette();
 g.gravity = 0.86;
 g.wood = playerProgress.wood || 0;
-g.buildings = earthBuildings();
+// Вода на Земле; здания ставим только на сухие места.
+g.waterLevel = planetWaterLevel(g.seed);
+g.waterCover = planetWaterCover(g.seed, g.waterLevel);
+g.fish = planetWaterFish(g.seed, g.waterLevel);
+g.buildings = earthBuildings().map(b => Object.assign({}, b, { x: drySpotNear(g, b.x) }));
 g.people = earthPeople(g.seed);
 g.aptOpen = false;
 g.arrival = opts.arrival ? true : false;
@@ -8947,7 +9048,8 @@ ctx.textAlign = 'left';
 function drawEarthPerson(g, pp, baseY, t) {
 const sx = pp.x - g.camX;
 if (sx < -70 || sx > W + 70) return;
-const gy = baseY + planetTerrainY(g.seed, pp.x);
+const pty = planetTerrainY(g.seed, pp.x);
+const gy = baseY + ((g.waterLevel != null && pty > g.waterLevel - 2) ? g.waterLevel - 2 : pty);
 const stride = Math.sin(t * 6 * pp.speed + pp.phase) * 0.8;
 ctx.save();
 ctx.translate(sx, gy);
@@ -9549,7 +9651,10 @@ if (p.vy > 1600) p.vy = 1600;
 p.x += p.vx * dt;
 p.y += p.vy * dt;
 p.x = clamp(p.x, -4000, 4000);
-const gy = planetTerrainY(g.seed, p.x);
+const terrainY = planetTerrainY(g.seed, p.x);
+g.playerInWater = g.waterLevel != null && terrainY > g.waterLevel - 6;
+// В воде человечек плывёт по поверхности: ноги у кромки воды, тело покачивается.
+const gy = g.playerInWater ? g.waterLevel - 6 + Math.sin(g.time * 2.1 + p.x * 0.01) * 2.4 : terrainY;
 if (p.y >= gy) { p.y = gy; if (p.vy > 0) p.vy = 0; p.onGround = true; }
 else p.onGround = false;
 p.walk += dt * (p.onGround ? (1 + Math.abs(p.vx) * 0.012) : 0.4);
@@ -9564,7 +9669,9 @@ for (let cell = Math.floor((p.x - 40) / CRYSTAL_CELL); cell <= Math.floor((p.x +
 if (g.collected.has(cell)) continue;
 if (jitter(g.seed + cell * 9.3) < 0.35) continue;
 const wx = cell * CRYSTAL_CELL + 60 + jitter(g.seed + cell * 2.1) * (CRYSTAL_CELL - 120);
-const cy = planetTerrainY(g.seed, wx) - 30;
+const cyTerrain = planetTerrainY(g.seed, wx);
+if (g.waterLevel != null && cyTerrain > g.waterLevel - 6) continue;
+const cy = cyTerrain - 30;
 if (Math.abs(p.x - wx) < 26 && Math.abs((p.y - 22) - cy) < 55) {
 g.collected.add(cell);
 g.score += drillK;
@@ -9685,6 +9792,102 @@ ctx.fill();
 ctx.restore();
 }
 
+function drawPlanetWater(g, cam, baseY, t) {
+const lvl = g.waterLevel;
+if (lvl == null) return;
+const pal = g.pal;
+const waterTop = pal.water || '#63c9ff';
+const waterDeep = pal.waterDeep || '#17518f';
+const waveAt = sx => Math.sin((cam + sx) * 0.021 + t * 1.9) * 1.8 + Math.sin((cam + sx) * 0.047 - t * 2.6) * 1.1;
+const step = 8;
+const segs = [];
+let start = null;
+for (let sx = -step * 2; sx <= W + step * 2; sx += step) {
+const under = planetTerrainY(g.seed, cam + sx) > lvl;
+if (under && start === null) start = sx;
+else if (!under && start !== null) { segs.push([start, sx]); start = null; }
+}
+if (start !== null) segs.push([start, W + step * 2]);
+ctx.save();
+for (const seg of segs) {
+const x0 = seg[0], x1 = seg[1];
+if (x1 - x0 < step) continue;
+ctx.save();
+ctx.beginPath();
+for (let sx = x0; sx <= x1; sx += step) {
+const y = baseY + lvl + waveAt(sx);
+if (sx === x0) ctx.moveTo(sx, y); else ctx.lineTo(sx, y);
+}
+for (let sx = x1; sx >= x0; sx -= step) {
+ctx.lineTo(sx, baseY + planetTerrainY(g.seed, cam + sx) + 3);
+}
+ctx.closePath();
+const grd = ctx.createLinearGradient(0, baseY + lvl - 4, 0, H + 30);
+grd.addColorStop(0, hexToRgba(waterTop, 0.64));
+grd.addColorStop(0.3, hexToRgba(mixHex(waterTop, waterDeep, 0.55), 0.78));
+grd.addColorStop(1, hexToRgba(waterDeep, 0.92));
+ctx.fillStyle = grd;
+ctx.fill();
+// Светлая кромка и блики на воде.
+ctx.strokeStyle = hexToRgba(mixHex(waterTop, '#ffffff', 0.55), 0.8);
+ctx.lineWidth = 2.2;
+ctx.beginPath();
+for (let sx = x0; sx <= x1; sx += step) {
+const y = baseY + lvl + waveAt(sx);
+if (sx === x0) ctx.moveTo(sx, y); else ctx.lineTo(sx, y);
+}
+ctx.stroke();
+ctx.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 26; i++) {
+const wx = Math.floor((cam + x0) / 60) * 60 + i * 60 + jitter(g.seed + i * 3.3) * 50;
+const sx = wx - cam;
+if (sx < x0 || sx > x1) continue;
+const wy = planetTerrainY(g.seed, wx);
+if (wy <= lvl + 2) continue;
+const cy = baseY + lvl + 6 + jitter(g.seed + i * 7.7) * Math.min(40, wy - lvl - 4);
+const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.7));
+ctx.fillStyle = 'rgba(225, 245, 255,' + (0.18 + 0.32 * tw).toFixed(3) + ')';
+ctx.beginPath();
+ctx.ellipse(sx + Math.sin(t * 0.8 + i) * 6, cy, 9 + jitter(i) * 8, 1.4, 0, 0, TAU);
+ctx.fill();
+}
+ctx.restore();
+}
+ctx.restore();
+if (Array.isArray(g.fish)) drawPlanetFish(g, cam, baseY, t);
+}
+
+function drawPlanetFish(g, cam, baseY, t) {
+const lvl = g.waterLevel;
+if (lvl == null) return;
+ctx.save();
+ctx.globalAlpha = 0.85;
+for (const f of g.fish) {
+const fx = f.homeX + Math.sin(t * f.speed + f.phase) * f.amp;
+const sx = fx - cam;
+if (sx < -40 || sx > W + 40) continue;
+const ty = planetTerrainY(g.seed, fx);
+if (ty <= lvl + 4) continue;
+const fy = baseY + Math.min(ty - 10, lvl + f.depth);
+const dir = Math.cos(t * f.speed + f.phase) >= 0 ? 1 : -1;
+ctx.save();
+ctx.translate(sx, fy);
+ctx.scale(dir * f.size, f.size);
+ctx.fillStyle = f.c;
+ctx.beginPath();
+ctx.ellipse(0, 0, 9, 4, 0, 0, TAU);
+ctx.fill();
+ctx.beginPath();
+ctx.moveTo(-7, 0);
+ctx.lineTo(-14, -5);
+ctx.lineTo(-14, 5);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
+ctx.restore();
+}
+
 function drawPlanetTrees(g, cam, baseY) {
 const pal = g.pal;
 // Деревья планеты: растут в местах из списка g.trees, саженцы — молодые ростки.
@@ -9733,7 +9936,8 @@ ctx.fill();
 function drawPlanetCreature(g, cr, baseY, t) {
 const sx = cr.x - g.camX;
 if (sx < -80 || sx > W + 80) return;
-const sy = baseY + cr.y;
+const cwy = (g.waterLevel != null && cr.sp !== 'bird' && cr.y > g.waterLevel - 4) ? g.waterLevel - 4 : cr.y;
+const sy = baseY + cwy;
 ctx.save();
 if (cr.sp === 'bird') {
 const flap = Math.sin(t * 9 + cr.phase) * 9;
@@ -9808,7 +10012,9 @@ for (let cell = c0; cell <= c1; cell++) {
 if (g.collected.has(cell)) continue;
 if (jitter(g.seed + cell * 9.3) < 0.35) continue;
 const wx = cell * CRYSTAL_CELL + 60 + jitter(g.seed + cell * 2.1) * (CRYSTAL_CELL - 120);
-const gy = baseY + planetTerrainY(g.seed, wx);
+const cty = planetTerrainY(g.seed, wx);
+if (g.waterLevel != null && cty > g.waterLevel - 6) continue;
+const gy = baseY + cty;
 const sx = wx - cam;
 const bob = Math.sin(t * 2.2 + cell) * 5;
 const cy = gy - 30 + bob;
@@ -9844,10 +10050,26 @@ const sx = p.x - g.camX;
 const sy = baseY + p.y;
 const gyS = baseY + planetTerrainY(g.seed, p.x);
 ctx.save();
+if (g.playerInWater && g.waterLevel != null) {
+// Круги на воде вокруг пловца.
+ctx.strokeStyle = 'rgba(220, 245, 255, 0.5)';
+ctx.lineWidth = 2;
+for (let i = 0; i < 2; i++) {
+const rr = 16 + i * 11 + Math.sin(g.time * 3 + i) * 3;
+ctx.beginPath();
+ctx.ellipse(sx, baseY + g.waterLevel + 2, rr, rr * 0.28, 0, 0, TAU);
+ctx.stroke();
+}
+ctx.fillStyle = 'rgba(210, 240, 255, 0.32)';
+ctx.beginPath();
+ctx.ellipse(sx, baseY + g.waterLevel + 3, 17, 4.2, 0, 0, TAU);
+ctx.fill();
+} else {
 ctx.fillStyle = 'rgba(0,0,0,0.32)';
 ctx.beginPath();
 ctx.ellipse(sx, gyS + 2, 18, 5, 0, 0, TAU);
 ctx.fill();
+}
 ctx.restore();
 ctx.save();
 ctx.translate(sx, sy);
@@ -10016,6 +10238,7 @@ drawPlanetRidge(g, cam * 0.48, baseY - 24, H * 0.14, 0.007, mixHex(pal.mist, pal
 }
 
 drawPlanetGround(g, cam, baseY);
+drawPlanetWater(g, cam, baseY, t);
 drawPlanetTrees(g, cam, baseY);
 if (g.isEarth) drawEarthBuildings(g, cam, baseY);
 for (const cr of g.creatures || []) drawPlanetCreature(g, cr, baseY, t);
