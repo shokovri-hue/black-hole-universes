@@ -2295,6 +2295,10 @@ const MAX_DUST = 260;
 const HOLE_MAX_RADIUS = 26;
 const WHITE_HOLE_LIFE = 65;
 const HOLE_BLAST_RADIUS = 360;
+// Чёрная дыра превращается в белую через 7 минут после появления,
+// но только если её радиус к этому моменту стал в 11 раз больше изначального.
+const WHITE_HOLE_AFTER = 7 * 60;
+const WHITE_HOLE_GROW_RATIO = 11;
 
 // Качество графики: реалистичные эффекты (свет от звезды, атмосфера, облака, параллакс)
 // включаются только на десктопе (Windows EXE и настольные браузеры). На Android и мобильных
@@ -3361,6 +3365,8 @@ matter: 'ordinary',
 x: 0, y: 0, vx: 0, vy: 0,
 mass: p.coreMass,
 radius: p.coreRadius,
+bornAt: 0,
+birthRadius: p.coreRadius,
 age: 0, life: 0,
 phase: rng() * TAU,
 alpha: 1,
@@ -3419,6 +3425,8 @@ x: sec.x, y: sec.y,
 vx: sv.vx, vy: sv.vy,
 mass: sec.mass,
 radius: sec.coreRadius,
+bornAt: u.simTime || 0,
+birthRadius: sec.coreRadius,
 compact: true,
 age: 0, life: 0,
 phase: rng() * TAU,
@@ -3764,6 +3772,8 @@ matter: 'ordinary',
 x, y, vx, vy,
 mass: p.coreMass,
 radius: p.coreRadius,
+bornAt: u.simTime || 0,
+birthRadius: p.coreRadius,
 age: 0, life: 0,
 phase: rng() * TAU,
 alpha: 1,
@@ -3835,6 +3845,8 @@ x: cx + sec.x, y: cy + sec.y,
 vx: g.vx + sv.vx, vy: g.vy + sv.vy,
 mass: sec.mass,
 radius: sec.coreRadius,
+bornAt: u.simTime || 0,
+birthRadius: sec.coreRadius,
 compact: true,
 age: 0, life: 0,
 phase: rng() * TAU,
@@ -4492,7 +4504,7 @@ const rng = u.rng;
 if (kind === 'star') {
 const mass = b.mass;
 delete b.giant;
-if (mass >= 8) {
+    if (mass >= 8) {
 b.kind = 'blackHole';
 b.matter = 'ordinary';
 b.radius = 3.8 + Math.min(6, mass * 0.16);
@@ -4501,6 +4513,8 @@ b.age = 0;
 b.life = 0;
 b.phase = rng() * TAU;
 b.alpha = 1;
+delete b.bornAt;
+delete b.birthRadius;
 addExplosion(u, b.x, b.y, 66, '#ffd596', 14);
 emitDust(u, b.x, b.y, 7, b.vx, b.vy);
 addEvent(u, 'Сверхновая: на месте звезды — чёрная дыра', 'violet');
@@ -4538,6 +4552,8 @@ b.age = 0;
 b.life = 0;
 b.phase = rng() * TAU;
 b.alpha = 1;
+delete b.bornAt;
+delete b.birthRadius;
 addExplosion(u, b.x, b.y, 44, '#ffcf8e', 9);
 emitDust(u, b.x, b.y, 4, b.vx, b.vy);
 addEvent(u, 'Квазар утих: осталась чёрная дыра', 'amber');
@@ -4569,6 +4585,41 @@ addEvent(u, 'Антизвезда аннигилировала вспышкой'
 }
 }
 
+function isHoleLike(b) {
+return !!b && (b.kind === 'blackHole' || b.kind === 'quasar');
+}
+
+// Момент появления чёрной дыры (в единицах simTime). Он восстанавливается из возраста
+// при загрузке старых сохранений, где этого поля ещё не было.
+function holeBornAt(u, b) {
+if (!isFiniteNum(b.bornAt)) {
+b.bornAt = Math.max(0, (u && isFiniteNum(u.simTime) ? u.simTime : 0) - Math.max(0, b.age || 0));
+}
+if (!(b.birthRadius > 0)) b.birthRadius = Math.max(0.5, b.radius || 1);
+return b.bornAt;
+}
+
+// Возраст чёрной дыры в секундах игрового времени с момента появления.
+function holeLifetime(u, b) {
+const now = u && isFiniteNum(u.simTime) ? u.simTime : 0;
+return Math.max(b.age || 0, now - holeBornAt(u, b));
+}
+
+// Условие превращения в белую дыру: прошло 7 минут и радиус вырос в 11 раз.
+function isWhiteHoleReady(u, b) {
+if (!isHoleLike(b) || b.compact || b.secondaryCore) return false;
+holeBornAt(u, b);
+return holeLifetime(u, b) >= WHITE_HOLE_AFTER && b.radius >= b.birthRadius * WHITE_HOLE_GROW_RATIO - 1e-6;
+}
+
+function handleWhiteHoleGrowth(u) {
+for (const b of u.bodies) {
+if (b.dead) continue;
+if (!isHoleLike(b)) continue;
+if (isWhiteHoleReady(u, b)) burstIntoWhiteHole(u, b);
+}
+}
+
 function stepLife(u, h) {
 for (const b of u.bodies) {
 if (b.dead) continue;
@@ -4593,6 +4644,8 @@ b.age = 0;
 b.life = 0;
 b.alpha = 1;
 if (gal) gal.coreRadius = b.radius;
+delete b.bornAt;
+delete b.birthRadius;
 addExplosion(u, b.x, b.y, Math.min(84, 30 + b.radius * 1.6), '#eaf8ff', 12);
 addRing(u, b.x, b.y, Math.min(60, b.radius * 3), '#9fe4ff', 1.4, 3);
 addEvent(u, 'Белая дыра рассеялась — ядро галактики снова стало чёрной дырой', 'violet');
@@ -4686,15 +4739,17 @@ if (dx * dx + dy * dy > rr * rr) continue;
 const gal = galaxyOfBody(u, core);
 const baseCore = gal ? gal.coreMass : core.mass;
 const baseRadius = gal ? (gal.coreBaseRadius || gal.coreRadius) : (core.baseRadius || (core.baseRadius = core.radius));
+if (!(core.birthRadius > 0)) core.birthRadius = baseRadius;
+if (!isFiniteNum(core.bornAt)) core.bornAt = Math.max(0, (u.simTime || 0) - Math.max(0, core.age || 0));
 const isHole = b.kind === 'blackHole' || b.kind === 'quasar';
 b.dead = true;
 core.mass += b.mass * (isHole ? 0.9 : 0.22);
-// Ядро галактики растёт от каждого поглощённого тела и взрывается белой дырой,
-// когда его радиус станет в 4 раза больше изначального.
-const maxCoreRadius = baseRadius * 4;
+// Ядро растёт от каждого поглощённого тела до 11× от размера при появлении,
+// а в белую дыру превращается не раньше чем через 7 минут после появления.
+const maxCoreRadius = baseRadius * WHITE_HOLE_GROW_RATIO;
 const grow = 1 + Math.max(0, core.mass / Math.max(1, baseCore) - 1) * 0.12;
-const add = isHole ? Math.max(2, b.radius * 0.35) : Math.max(0.5, b.radius * 0.25);
-core.radius = Math.min(maxCoreRadius, Math.max(baseRadius * Math.min(4, grow), core.radius + add, baseRadius));
+const add = isHole ? Math.max(2, core.radius * 0.06 + b.radius * 0.2) : Math.max(0.5, core.radius * 0.06 + b.radius * 0.14);
+core.radius = Math.min(maxCoreRadius, Math.max(baseRadius * Math.min(WHITE_HOLE_GROW_RATIO, grow), core.radius + add, baseRadius));
 if (gal) gal.coreRadius = core.radius;
 // Планеты и спутники поглощённого тела переходят на орбиту вокруг ядра.
 for (const o of u.bodies) {
@@ -4711,7 +4766,6 @@ addEvent(u, 'Чёрная дыра слилась с ядром галактик
 addFlash(u, core.x, core.y, cr * 4.2, '#ffb26c', 0.5);
 addEvent(u, `Ядро засосало: ${KINDS[b.kind].label.toLowerCase()}`, 'amber');
 }
-if (core.radius >= maxCoreRadius - 1e-6) burstIntoWhiteHole(u, core);
 break;
 }
 }
@@ -4751,17 +4805,22 @@ function absorbByHole(u, hole, b) {
 const cfg = KINDS[b.kind];
 b.dead = true;
 hole.mass += b.mass;
-// Дыра растёт только пока не достигла предела, затем взрывается белой дырой.
+// Радиус растёт от каждого поглощённого тела без прежнего потолка, но не больше
+// 11× от размера при появлении — после этого дыра ждёт свои 7 минут.
+if (!(hole.birthRadius > 0)) {
+hole.birthRadius = Math.max(0.5, hole.radius || 1);
+hole.bornAt = Math.max(0, (u.simTime || 0) - Math.max(0, hole.age || 0));
+}
+const maxRadius = hole.birthRadius * WHITE_HOLE_GROW_RATIO;
 const grow = b.mass >= 0.05
-? Math.min(2.2, b.radius * 0.11)
-: Math.min(0.5, b.radius * 0.09);
-hole.radius = Math.min(HOLE_MAX_RADIUS, hole.radius + grow);
+? Math.max(0.6, hole.radius * 0.06 + b.radius * 0.14)
+: Math.max(0.15, hole.radius * 0.015);
+hole.radius = Math.min(maxRadius, hole.radius + grow);
 addRing(u, hole.x, hole.y, hole.radius * 2.6, '#ffcf8a', 0.9, 2.4);
 addFlash(u, hole.x, hole.y, hole.radius * 3.6, '#ffc27a', 0.45);
 if (b.mass >= 0.05 && cfg) {
 addEvent(u, `Чёрная дыра засосала: ${cfg.label.toLowerCase()}`, 'violet');
 }
-if (!hole.core && hole.radius >= HOLE_MAX_RADIUS - 1e-6) burstIntoWhiteHole(u, hole);
 }
 
 // Чёрная дыра достигла максимального размера и взрывается белой дырой:
@@ -4770,6 +4829,7 @@ function burstIntoWhiteHole(u, hole) {
 if (!hole || hole.dead) return;
 if (hole.kind !== 'blackHole' && hole.kind !== 'quasar') return;
 const isCore = !!hole.core;
+holeBornAt(u, hole);
 const R = isCore ? Math.max(HOLE_BLAST_RADIUS, hole.radius * 4.4) : HOLE_BLAST_RADIUS;
 const R2 = R * R;
 addExplosion(u, hole.x, hole.y, Math.min(90, 34 + hole.radius * 1.6), '#eaf8ff', 16);
@@ -4816,6 +4876,8 @@ addEvent(u, 'Ядро галактики взорвалось белой дыр�
 } else {
 addEvent(u, 'Чёрная дыра взорвалась белой дырой — вещество и планеты разлетаются', 'cyan');
 }
+delete hole.bornAt;
+delete hole.birthRadius;
 }
 
 // Тела, проходящие на некотором расстоянии от чёрной дыры, не разлетаются в стороны,
@@ -4917,10 +4979,13 @@ const ny = (heavy.y * heavy.mass + light.y * light.mass) / total;
 const nvx = (heavy.vx * heavy.mass + light.vx * light.mass) / total;
 const nvy = (heavy.vy * heavy.mass + light.vy * light.mass) / total;
 const oldR = heavy.radius;
+const birthR = heavy.birthRadius > 0 ? heavy.birthRadius : Math.min(heavy.radius, light.radius);
+const otherR = Math.min(heavy.radius, light.radius);
 heavy.x = nx; heavy.y = ny;
 heavy.vx = nvx; heavy.vy = nvy;
 heavy.mass = total;
-heavy.radius = clamp(Math.cbrt(total) * 4.4, Math.max(5.5, oldR * 0.92), HOLE_MAX_RADIUS);
+heavy.birthRadius = birthR;
+heavy.radius = Math.min(birthR * WHITE_HOLE_GROW_RATIO, Math.max(heavy.radius, Math.cbrt(total) * 4.4, oldR * 0.92, Math.cbrt(oldR * oldR * oldR + otherR * otherR * otherR)));
 heavy.age = 0;
 heavy.life = 0;
 delete heavy._kicked;
@@ -4935,7 +5000,6 @@ addRing(u, nx, ny, heavy.radius * 2.5, '#ffd08a', 1.2, 3.2);
 addFlash(u, nx, ny, heavy.radius * 4.6, '#ffc27a', 0.6);
 addSparks(u, nx, ny, heavy.radius * 2.4, '#ffe0b0', 7);
 addEvent(u, 'Чёрные дыры слились в одну большую', 'violet');
-if (!heavy.core && heavy.radius >= HOLE_MAX_RADIUS - 1e-6) burstIntoWhiteHole(u, heavy);
 continue;
 }
 
@@ -5055,6 +5119,7 @@ handleCoreAccretion(u);
 handleHoleAbsorption(u);
 handleHoleCapture(u);
 handleCollisions(u);
+handleWhiteHoleGrowth(u);
 noteEscapes(u);
 compact(u.bodies);
 
@@ -5291,6 +5356,10 @@ pinGalaxy: null,
 userMade: true,
 orbitGalaxy: gal ? gal.id : undefined,
 };
+if (kind === 'blackHole' || kind === 'quasar') {
+body.bornAt = u.simTime || 0;
+body.birthRadius = cfg.radius;
+}
 if (kind === 'planet' || kind === 'antimatterPlanet') {
 body.palette = Math.floor(u.rng() * 6);
 } else if (kind === 'star') {
@@ -8030,6 +8099,18 @@ return `<button class="species-btn${active ? ' active' : ''}" type="button" data
 }).join('');
 }
 
+function holeWhiteHint(b) {
+const ratio = b.birthRadius > 0 ? b.radius / b.birthRadius : 1;
+const u = typeof activeUniverse === 'function' ? activeUniverse() : null;
+let elapsed = b.age || 0;
+if (u && isFiniteNum(u.simTime)) {
+const born = isFiniteNum(b.bornAt) ? b.bornAt : Math.max(0, u.simTime - Math.max(0, b.age || 0));
+elapsed = Math.max(b.age || 0, u.simTime - born);
+}
+const left = Math.max(0, WHITE_HOLE_AFTER - elapsed);
+return 'в белую дыру: через ' + fmtTime(left) + ' и рост ×11 (сейчас ×' + ratio.toFixed(1) + ')';
+}
+
 function bodyStatus(b) {
 if (b.pinned) return 'зафиксирована относительно галактики';
 switch (b.kind) {
@@ -8045,10 +8126,13 @@ case 'neutronStar':
 return 'сверхплотный остаток';
 case 'pulsar':
 return 'вращается и излучает';
-case 'blackHole':
-return b.core ? 'ядро галактики' : (b.secondaryCore ? 'ядро галактики-спутника' : 'аккрецирует вещество');
+case 'blackHole': {
+if (b.core) return 'ядро галактики · ' + holeWhiteHint(b);
+if (b.secondaryCore) return 'ядро галактики-спутника';
+return 'аккрецирует вещество · ' + holeWhiteHint(b);
+}
 case 'quasar':
-return 'активно поглощает материю';
+return 'активно поглощает материю · ' + holeWhiteHint(b);
 case 'whiteHole':
 return 'взрывается и разбрасывает вещество';
 case 'planet':
