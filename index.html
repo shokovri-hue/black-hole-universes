@@ -30,6 +30,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -43,6 +44,9 @@ body {
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 body {
@@ -9179,6 +9183,9 @@ cc.beginPath(); cc.arc(sx, sy, 0.6 + jitter(i * 5.3) * 1.5, 0, TAU); cc.fill();
 }
 const t = c.t;
 const cx = w / 2, cy = h / 2;
+// Масштаб кат-сцены под экран: на телефоне (APK) сцена сжимается, чтобы ракета и планеты не вылетали за край.
+const fit = Math.min(1, w / 1000, h / 640);
+const rs = 0.65 + 0.35 * fit;
 const setCaption = txt => {
 if (c.caption === txt) return;
 c.caption = txt;
@@ -9190,19 +9197,19 @@ el.homeCutCaption.textContent = txt;
 if (t < HOME_CUT_RISE) {
 const k = t / HOME_CUT_RISE;
 const pr = Math.max(w, h) * 0.62;
-const py = h + pr - 250 + k * 130;
-const pg = cc.createRadialGradient(cx - 160, py - 320, 60, cx, py, pr);
+const py = h + pr - 250 * fit + k * 130 * fit;
+const pg = cc.createRadialGradient(cx - 160 * fit, py - 320 * fit, 60 * rs, cx, py, pr);
 pg.addColorStop(0, mixHex(c.c2, '#ffffff', 0.45));
 pg.addColorStop(0.6, c.c2);
 pg.addColorStop(1, mixHex(c.c2, '#04050e', 0.78));
 cc.fillStyle = pg;
 cc.beginPath(); cc.arc(cx, py, pr, 0, TAU); cc.fill();
 const ry = h * 0.8 - k * h * 0.55;
-drawCutRocket(cc, cx, ry, 1.7 + k * 0.4, -Math.PI / 2, true);
+drawCutRocket(cc, cx, ry, (1.7 + k * 0.4) * rs, -Math.PI / 2, true);
 setCaption('Взлёт с планеты «' + c.from + '»');
 } else if (t < HOME_CUT_HOLE) {
 const k = (t - HOME_CUT_RISE) / (HOME_CUT_HOLE - HOME_CUT_RISE);
-const R = 16 + k * 120;
+const R = (16 + k * 120) * rs;
 const glow = cc.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.4);
 glow.addColorStop(0, 'rgba(120, 180, 255, 0.5)');
 glow.addColorStop(0.5, 'rgba(140, 90, 255, 0.18)');
@@ -9211,7 +9218,7 @@ cc.fillStyle = glow;
 cc.beginPath(); cc.arc(cx, cy, R * 2.4, 0, TAU); cc.fill();
 for (let i = 0; i < 3; i++) {
 cc.strokeStyle = 'rgba(255, 200, 130, ' + (0.55 - i * 0.15) + ')';
-cc.lineWidth = 3;
+cc.lineWidth = 3 * rs;
 cc.beginPath();
 cc.ellipse(cx, cy, R * (1.35 + i * 0.22), R * (0.42 + i * 0.08), -0.35 + now * 0.3, 0, TAU);
 cc.stroke();
@@ -9219,9 +9226,9 @@ cc.stroke();
 cc.fillStyle = '#000';
 cc.beginPath(); cc.arc(cx, cy, R, 0, TAU); cc.fill();
 const rk = clamp(k * 1.25, 0, 1);
-const rx = cx - 260 * (1 - rk);
-const ry = cy + 240 * (1 - rk);
-const sc = Math.max(0.16, 1.7 - rk * 1.5);
+const rx = cx - 260 * fit * (1 - rk);
+const ry = cy + 240 * fit * (1 - rk);
+const sc = Math.max(0.16, 1.7 - rk * 1.5) * rs;
 drawCutRocket(cc, rx, ry, sc, Math.atan2(cy - ry, cx - rx), true);
 setCaption(k < 0.5 ? 'Перед ракетой открывается чёрная дыра…' : 'Ракета уходит за горизонт событий');
 } else if (t < HOME_CUT_TUNNEL) {
@@ -9231,16 +9238,16 @@ for (let i = 0; i < 90; i++) {
 const a = jitter(i * 1.7 + 0.3) * TAU;
 const sp = 0.3 + jitter(i * 2.9 + 0.9);
 const d0 = ((jitter(i * 4.1 + 1.3) + k * (1.6 + sp)) % 1) * maxD;
-const d1 = d0 + 70 + sp * 90;
+const d1 = d0 + (70 + sp * 90) * rs;
 cc.strokeStyle = 'rgba(190, 230, 255, ' + (0.25 + 0.55 * sp) + ')';
-cc.lineWidth = 1 + sp * 1.6;
+cc.lineWidth = (1 + sp * 1.6) * rs;
 cc.beginPath();
 cc.moveTo(cx + Math.cos(a) * d0, cy + Math.sin(a) * d0);
 cc.lineTo(cx + Math.cos(a) * d1, cy + Math.sin(a) * d1);
 cc.stroke();
 }
 cc.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.35 * Math.sin(k * Math.PI)) + ')';
-cc.beginPath(); cc.arc(cx, cy, 26, 0, TAU); cc.fill();
+cc.beginPath(); cc.arc(cx, cy, 26 * rs, 0, TAU); cc.fill();
 setCaption('Сквозь червоточину — в другую галактику…');
 } else if (t < HOME_CUT_WHITE) {
 const k = (t - HOME_CUT_TUNNEL) / (HOME_CUT_WHITE - HOME_CUT_TUNNEL);
@@ -9250,14 +9257,14 @@ cc.translate(cx, cy);
 cc.rotate(now * 0.05);
 for (let arm = 0; arm < 2; arm++) {
 for (let i = 0; i < 40; i++) {
-const rr = 60 + i * 9;
+const rr = (60 + i * 9) * fit;
 const th = arm * Math.PI + i * 0.11;
 cc.fillStyle = 'rgba(' + (150 + i) + ', ' + (190 + i) + ', 255, ' + (0.12 + i * 0.004) + ')';
-cc.beginPath(); cc.arc(Math.cos(th) * rr, Math.sin(th) * rr * 0.55, 5 + i * 0.14, 0, TAU); cc.fill();
+cc.beginPath(); cc.arc(Math.cos(th) * rr, Math.sin(th) * rr * 0.55, (5 + i * 0.14) * rs, 0, TAU); cc.fill();
 }
 }
 cc.restore();
-const R = 110 - k * 20;
+const R = (110 - k * 20) * rs;
 const glow = cc.createRadialGradient(cx, cy, 2, cx, cy, R * 2.4);
 glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
 glow.addColorStop(0.3, 'rgba(200, 240, 255, 0.6)');
@@ -9269,20 +9276,20 @@ cc.fillStyle = '#ffffff';
 cc.beginPath(); cc.arc(cx, cy, R * 0.5, 0, TAU); cc.fill();
 for (let i = 0; i < 3; i++) {
 cc.strokeStyle = 'rgba(120, 200, 255, ' + (0.6 - i * 0.15) + ')';
-cc.lineWidth = 4;
+cc.lineWidth = 4 * rs;
 cc.beginPath();
 cc.ellipse(cx, cy, R * (1.1 + i * 0.26), R * (0.34 + i * 0.09), 0.3 + now * 0.35, 0, TAU);
 cc.stroke();
 }
 const rk = clamp(k * 1.3, 0, 1);
-const rx = cx + rk * 300;
-const ry = cy - rk * 150;
-drawCutRocket(cc, rx, ry, 0.5 + rk * 0.9, Math.atan2(-150, 300), false);
+const rx = cx + rk * 300 * fit;
+const ry = cy - rk * 150 * fit;
+drawCutRocket(cc, rx, ry, (0.5 + rk * 0.9) * rs, Math.atan2(-150, 300), false);
 setCaption('Белая дыра · галактика Млечный путь');
 } else {
 const k = clamp((t - HOME_CUT_WHITE) / (HOME_CUT_DURATION - HOME_CUT_WHITE), 0, 1);
-const R = 80 + k * Math.max(w, h) * 0.42;
-const ex = cx, ey = cy + 40 + k * 60;
+const R = (80 * rs) + k * Math.max(w, h) * 0.42;
+const ex = cx, ey = cy + (40 + k * 60) * fit;
 const eg = cc.createRadialGradient(ex - R * 0.35, ey - R * 0.35, R * 0.1, ex, ey, R);
 eg.addColorStop(0, '#8fd4ff');
 eg.addColorStop(0.55, '#2f6fd0');
@@ -9314,9 +9321,9 @@ ag.addColorStop(1, 'rgba(130, 200, 255, 0)');
 cc.fillStyle = ag;
 cc.beginPath(); cc.arc(ex, ey, R * 1.12, 0, TAU); cc.fill();
 const rk = clamp(k * 1.15, 0, 1);
-const rx = cx - 340 * (1 - rk) + 30;
-const ry = cy - 240 * (1 - rk);
-drawCutRocket(cc, rx, ry, Math.max(0.4, 1.4 - rk * 0.8), Math.atan2(120, 300), true);
+const rx = cx - 340 * fit * (1 - rk) + 30 * fit;
+const ry = cy - 240 * fit * (1 - rk);
+drawCutRocket(cc, rx, ry, Math.max(0.4, 1.4 - rk * 0.8) * rs, Math.atan2(120, 300), true);
 if (k > 0.9) {
 cc.fillStyle = 'rgba(255,255,255,' + (((k - 0.9) / 0.1) * 0.6).toFixed(3) + ')';
 cc.fillRect(0, 0, w, h);
