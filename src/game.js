@@ -281,6 +281,8 @@ planetGame: null,
 rocketGame: null,
 homeCutscene: null,
 apartmentOpen: false,
+aptGame: null,
+aptMsg: null,
 planetKeys: null,
 _lastFocus: null,
 _lastPct: -1,
@@ -290,6 +292,15 @@ _lastUiSyncAt: 0,
 };
 
 const STORAGE_KEY = 'gigatool-black-hole-universes-v1';
+const APP_VERSION = '2.3.0';
+const APP_REPO = 'shokovri-hue/black-hole-universes';
+const SALARY_AMOUNT = 100;
+const SALARY_COOLDOWN = 20000;
+const RENT_PERIOD_MS = 5 * 60 * 1000;
+const RENT_COST = 1;
+const RENT_MAX = 99;
+const IS_ANDROID = /Android/i.test(navigator.userAgent) || !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+const TOUCH_CONTROL = IS_ANDROID;
 
 // ────────────────────────────────────────────────────────────────
 // DOM и холст
@@ -344,6 +355,7 @@ planetHudType: $('#planetHudType'),
 planetHudName: $('#planetHudName'),
 planetHudSpecies: $('#planetHudSpecies'),
 planetScore: $('#planetScore'),
+planetMoney: $('#planetMoney'),
 planetWood: $('#planetWood'),
 planetSaplings: $('#planetSaplings'),
 planetToolNone: $('#planetToolNone'),
@@ -376,8 +388,19 @@ apartment: $('#apartment'),
 aptTitle: $('#aptTitle'),
 aptText: $('#aptText'),
 aptCrystals: $('#aptCrystals'),
+aptMoney: $('#aptMoney'),
+aptFood: $('#aptFood'),
+aptRent: $('#aptRent'),
 aptWood: $('#aptWood'),
 aptExitBtn: $('#aptExitBtn'),
+aptPayRentBtn: $('#aptPayRentBtn'),
+aptScene: $('.apartment-scene'),
+aptPlayer: $('#aptPlayer'),
+aptPrompt: $('#aptPrompt'),
+networkBtnMenu: $('#networkBtnMenu'),
+networkState: $('#networkState'),
+updatesBtnMenu: $('#updatesBtnMenu'),
+appVersionBadge: $('#appVersionBadge'),
 };
 
 let W = window.innerWidth;
@@ -5132,37 +5155,37 @@ const PROGRESS_KEY = 'gigatool-black-hole-universes-progress-v1';
 
 const ROCKET_PARTS = [
 {
-id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [6, 14, 28],
+id: 'hull', label: 'Корпус', icon: '🛸', max: 3, costs: [60, 140, 280],
 bonus: ['Базовый корпус: скорость 300, топливо 100', 'Укреплённый корпус: скорость 380 (+25% топлива)', 'Корпус «Титан»: скорость 460 (+50% топлива)'],
 desc: 'Определяет скорость полёта и запас топлива.',
 },
 {
-id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [5, 12, 24],
+id: 'engine', label: 'Двигатель', icon: '🔥', max: 3, costs: [50, 120, 240],
 bonus: ['Ионный двигатель: тяга 1.0', 'Плазменный двигатель: тяга +35%', 'Кварковый двигатель: тяга +80%'],
 desc: 'Разгон и торможение в космосе.',
 },
 {
-id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [5, 12, 24],
+id: 'shield', label: 'Защитный щит', icon: '🛡', max: 3, costs: [50, 120, 240],
 bonus: ['Щит 1 уровня: +1 броня', 'Щит 2 уровня: +3 брони', 'Щит 3 уровня: +6 брони'],
 desc: 'Поглощает столкновения с астероидами и дырами.',
 },
 {
-id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [4, 10, 20],
+id: 'tank', label: 'Топливный бак', icon: '⛽', max: 3, costs: [40, 100, 200],
 bonus: ['Стандартный бак: 100 топлива', 'Увеличенный бак: +60 топлива', 'Сверхбак: +150 топлива'],
 desc: 'Запас топлива для манёвров.',
 },
 {
-id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [4, 10, 20],
+id: 'drill', label: 'Бур', icon: '⛏', max: 3, costs: [40, 100, 200],
 bonus: ['Ручной бур: +1 кристалл за жилу', 'Электрический бур: +2 кристалла', 'Плазменный бур: +3 кристалла'],
 desc: 'Добывает больше кристаллов из жил на поверхности планеты.',
 },
 {
-id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [3, 8, 16],
+id: 'axe', label: 'Топор лесоруба', icon: '🪓', max: 3, costs: [30, 80, 160],
 bonus: ['Ручной топор: 4 древесины с дерева', 'Стальной топор: 7 древесины', 'Титановый топор: 12 древесины'],
 desc: 'Сколько древесины даёт одно срубленное дерево.',
 },
 {
-id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [4, 10, 20],
+id: 'suit', label: 'Скафандр', icon: '🧑‍🚀', max: 3, costs: [40, 100, 200],
 bonus: ['Скафандр: обычная скорость', 'Усиленный скафандр: +15% скорости ходьбы', 'Скафандр «Атлас»: +30% скорости'],
 desc: 'Скорость передвижения игрока на планете.',
 },
@@ -5173,7 +5196,7 @@ const ROCKET_PART_IDS = ROCKET_PARTS.map(p => p.id);
 function defaultProgress() {
 const parts = {};
 for (const p of ROCKET_PARTS) parts[p.id] = 0;
-return { crystals: 0, wood: 0, parts, built: false };
+return { crystals: 0, wood: 0, money: 0, food: 0, rentDue: 1, rentNextAt: 0, lastSalaryAt: 0, parts, built: false };
 }
 
 let playerProgress = loadPlayerProgress();
@@ -5185,6 +5208,11 @@ const def = defaultProgress();
 if (!raw || typeof raw !== 'object') return def;
 def.crystals = isFiniteNum(raw.crystals) ? Math.max(0, Math.floor(raw.crystals)) : 0;
 def.wood = isFiniteNum(raw.wood) ? Math.max(0, Math.floor(raw.wood)) : 0;
+def.money = isFiniteNum(raw.money) ? Math.max(0, Math.floor(raw.money)) : 0;
+def.food = isFiniteNum(raw.food) ? Math.max(0, Math.floor(raw.food)) : 0;
+def.rentDue = isFiniteNum(raw.rentDue) ? clamp(Math.floor(raw.rentDue), 0, 999) : def.rentDue;
+def.rentNextAt = isFiniteNum(raw.rentNextAt) ? raw.rentNextAt : 0;
+def.lastSalaryAt = isFiniteNum(raw.lastSalaryAt) ? raw.lastSalaryAt : 0;
 def.built = !!raw.built;
 if (raw.parts && typeof raw.parts === 'object') {
 for (const id of ROCKET_PART_IDS) {
@@ -5214,8 +5242,11 @@ el.planetSaplings.textContent = String(g ? (g.saplingStock || 0) : 0);
 }
 
 function refreshRocketUI() {
-if (el.menuCrystalCount) el.menuCrystalCount.textContent = String(playerProgress.crystals);
+if (el.menuCrystalCount) el.menuCrystalCount.textContent = String(playerProgress.money);
 if (el.planetScore) el.planetScore.textContent = String(playerProgress.crystals);
+if (el.planetMoney) el.planetMoney.textContent = String(playerProgress.money);
+if (el.appVersionBadge) el.appVersionBadge.textContent = 'v' + APP_VERSION;
+refreshApartmentStats();
 if (el.planetToolNone) {
 const hands = app.planetGame && app.planetGame.tools === 'hands';
 el.planetToolNone.classList.toggle('active', !!hands);
@@ -5236,6 +5267,112 @@ if (!v) return 0;
 playerProgress.crystals += v;
 savePlayerProgress();
 return v;
+}
+
+function addMoney(n) {
+const v = Math.max(0, Math.round(n));
+if (!v) return 0;
+playerProgress.money = (playerProgress.money || 0) + v;
+savePlayerProgress();
+return v;
+}
+
+function refreshApartmentStats() {
+if (el.aptCrystals) el.aptCrystals.textContent = String(playerProgress.crystals);
+if (el.aptMoney) el.aptMoney.textContent = String(playerProgress.money || 0);
+if (el.aptWood) el.aptWood.textContent = String(playerProgress.wood || 0);
+if (el.aptFood) el.aptFood.textContent = String(playerProgress.food || 0);
+if (el.aptRent) el.aptRent.textContent = String(playerProgress.rentDue || 0);
+if (el.aptPayRentBtn) {
+const due = Math.max(0, Math.floor(playerProgress.rentDue || 0));
+el.aptPayRentBtn.textContent = due > 0 ? 'Оплатить квартплату (' + due + ' \u2726)' : 'Квартплата оплачена';
+el.aptPayRentBtn.disabled = due <= 0;
+}
+}
+
+function tickRent() {
+const now = Date.now();
+if (!playerProgress.rentNextAt) { playerProgress.rentNextAt = now + RENT_PERIOD_MS; savePlayerProgress(); return false; }
+if (now < playerProgress.rentNextAt) return false;
+const periods = Math.floor((now - playerProgress.rentNextAt) / RENT_PERIOD_MS) + 1;
+playerProgress.rentDue = Math.min(RENT_MAX, (playerProgress.rentDue || 0) + periods * RENT_COST);
+playerProgress.rentNextAt += periods * RENT_PERIOD_MS;
+savePlayerProgress();
+refreshApartmentStats();
+return true;
+}
+
+function payRent() {
+const due = Math.max(0, Math.floor(playerProgress.rentDue || 0));
+if (due <= 0) return 'paid';
+if ((playerProgress.crystals || 0) < due) return 'no-crystals';
+playerProgress.crystals -= due;
+playerProgress.rentDue = 0;
+savePlayerProgress();
+refreshApartmentStats();
+return 'ok';
+}
+
+const SHOP_ITEMS = [
+{ id: 'food1', label: 'Продукты (1 шт.)', icon: '\ud83e\udd6b', price: 25, food: 1, desc: 'Пополняет холодильник на 1 еду.' },
+{ id: 'food3', label: 'Набор продуктов (3 шт.)', icon: '\ud83d\uded2', price: 60, food: 3, desc: 'Три порции еды для дома.' },
+];
+
+function buyShopItem(id) {
+const it = SHOP_ITEMS.find(x => x.id === id);
+if (!it) return false;
+if ((playerProgress.money || 0) < it.price) return false;
+playerProgress.money -= it.price;
+playerProgress.food = (playerProgress.food || 0) + (it.food || 0);
+savePlayerProgress();
+refreshApartmentStats();
+return true;
+}
+
+function renderShopModal() {
+const rows = SHOP_ITEMS.map(it => {
+const can = (playerProgress.money || 0) >= it.price;
+return '<div class="rocket-row">'
++ '<div class="rocket-row-icon">' + it.icon + '</div>'
++ '<div class="rocket-row-info"><div class="rocket-row-name">' + esc(it.label) + '</div><div class="rocket-row-desc">' + esc(it.desc) + ' \u00b7 Цена: ' + it.price + ' \u20bd</div></div>'
++ '<div class="rocket-row-actions"><button class="btn' + (can ? ' primary' : ' ghost') + '" type="button" data-shop-buy="' + it.id + '"' + (can ? '' : ' disabled') + '>Купить за ' + it.price + ' \u20bd</button></div>'
++ '</div>';
+}).join('');
+const html = '<div class="modal-head"><div><div class="eyebrow">Город · Магазин</div><h2 id="modalTitle">Магазин</h2><p>Покупки оплачиваются деньгами (\u20bd). Деньги выдают на работе в городе, а кристаллами оплачивают квартплату.</p></div><button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">\u00d7</button></div>'
++ '<div class="rocket-panel"><div class="rocket-wallet"><span>Деньги: <b>' + (playerProgress.money || 0) + ' \u20bd</b></span><span>Еда в холодильнике: <b>' + (playerProgress.food || 0) + '</b></span></div>'
++ rows
++ '<div class="modal-actions"><button class="btn ghost" type="button" data-modal-close>Закрыть</button></div></div>';
+openModal(html, {
+labelledBy: 'modalTitle',
+setup(card) {
+card.addEventListener('click', e => {
+const btn = e.target.closest('[data-shop-buy]');
+if (!btn) return;
+if (buyShopItem(btn.dataset.shopBuy)) {
+closeModal();
+renderShopModal();
+}
+});
+},
+});
+}
+
+function openShopModal() {
+if (app.modalOpen) closeModal();
+renderShopModal();
+}
+
+function collectSalary(g) {
+const now = Date.now();
+const left = SALARY_COOLDOWN - (now - (playerProgress.lastSalaryAt || 0));
+if (left > 0) {
+g._toast = { text: 'Работа: перерыв, зарплата через ' + Math.ceil(left / 1000) + ' с', until: g.time + 2.2 };
+return false;
+}
+playerProgress.lastSalaryAt = now;
+addMoney(SALARY_AMOUNT);
+g._toast = { text: 'Зарплата получена: +' + SALARY_AMOUNT + ' \u20bd', until: g.time + 2.8 };
+return true;
 }
 
 function rocketStats() {
@@ -5264,8 +5401,8 @@ if (!part) return false;
 const lvl = playerProgress.parts[id] || 0;
 if (lvl >= part.max) return false;
 const cost = partCost(id);
-if (playerProgress.crystals < cost) return false;
-playerProgress.crystals -= cost;
+if ((playerProgress.money || 0) < cost) return false;
+playerProgress.money -= cost;
 playerProgress.parts[id] = lvl + 1;
 if (!playerProgress.built) playerProgress.built = true;
 savePlayerProgress();
@@ -5274,13 +5411,13 @@ return true;
 
 function renderRocketModal() {
 const stats = rocketStats();
-const wallet = '<div class="rocket-wallet"><span>Кристаллы: <b>' + playerProgress.crystals + '</b></span><span>Древесина: <b>' + playerProgress.wood + '</b></span><span>Статус: <b>' + (playerProgress.built ? 'ракета построена' : 'не построена') + '</b></span></div>';
+const wallet = '<div class="rocket-wallet"><span>Деньги: <b>' + (playerProgress.money || 0) + ' \u20bd</b></span><span>Кристаллы (на квартплату): <b>' + playerProgress.crystals + '</b></span><span>Древесина: <b>' + playerProgress.wood + '</b></span><span>Статус: <b>' + (playerProgress.built ? 'ракета построена' : 'не построена') + '</b></span></div>';
 const rows = ROCKET_PARTS.map(part => {
 const lvl = playerProgress.parts[part.id] || 0;
 const cost = partCost(part.id);
 const maxed = lvl >= part.max;
 const bonus = maxed ? part.bonus[part.max - 1] : (lvl > 0 ? part.bonus[lvl] : part.bonus[0]);
-const next = maxed ? 'Максимум' : 'Улучшить за ' + cost + ' ✦';
+const next = maxed ? 'Максимум' : 'Улучшить за ' + cost + ' \u20bd';
 return '<div class="rocket-row">'
 + '<div class="rocket-row-icon">' + part.icon + '</div>'
 + '<div class="rocket-row-info">'
@@ -5288,7 +5425,7 @@ return '<div class="rocket-row">'
 + '<div class="rocket-row-desc">' + esc(bonus) + '</div>'
 + '</div>'
 + '<div class="rocket-row-actions">'
-+ '<button class="btn' + (maxed ? ' ghost' : ' primary') + '" type="button" data-upgrade="' + part.id + '"' + (maxed || playerProgress.crystals < cost ? ' disabled' : '') + '>' + esc(next) + '</button>'
++ '<button class="btn' + (maxed ? ' ghost' : ' primary') + '" type="button" data-upgrade="' + part.id + '"' + (maxed || (playerProgress.money || 0) < cost ? ' disabled' : '') + '>' + esc(next) + '</button>'
 + '</div>'
 + '</div>';
 }).join('');
@@ -5296,7 +5433,7 @@ const html = '<div class="modal-head">'
 + '<div>'
 + '<div class="eyebrow">Ангар</div>'
 + '<h2 id="modalTitle">Ракета и экипировка</h2>'
-+ '<p>Собирайте кристаллы на поверхности планет и тратьте их на ракету, двигатель, щит, бак, бур, топор и скафандр. Древесину улучшения не заменяет: её можно обменять на кристаллы на Земле в лесопилке (10 древесины = 1 кристалл). На построенной ракете можно летать по космосу и садиться на планеты.</p>'
++ '<p>Улучшения ракеты и снаряжения покупаются за деньги (\u20bd): их выдают на работе в городе на Земле. Кристаллы идут на квартплату в своём доме; древесину можно обменять на кристаллы в лесопилке (10 древесины = 1 кристалл). На построенной ракете можно летать по космосу и садиться на планеты.</p>'
 + '</div>'
 + '<button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">×</button>'
 + '</div>'
@@ -5327,6 +5464,159 @@ renderRocketModal();
 function openRocketModal() {
 if (app.modalOpen) closeModal();
 renderRocketModal();
+}
+
+const netState = { room: '', name: '', channel: null, id: 'p' + Math.random().toString(36).slice(2, 8), players: new Map(), chat: [], timer: null };
+
+function netGenCode() {
+const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let out = '';
+for (let i = 0; i < 6; i++) out += cs[Math.floor(Math.random() * cs.length)];
+return out;
+}
+
+function netRenderUI() {
+const st = document.getElementById('netStatus');
+const pls = document.getElementById('netPlayers');
+const log = document.getElementById('netChatLog');
+if (st) st.textContent = netState.room ? ('Комната ' + netState.room + ' · игроков: ' + netState.players.size) : 'Вы не в комнате. Создайте комнату или присоединитесь по коду.';
+if (pls) pls.innerHTML = Array.from(netState.players.values()).map(p => '<span class="net-player">' + esc(p.name) + (p.id === netState.id ? ' (вы)' : '') + '</span>').join('') || '<span class="net-player muted">Пока никого</span>';
+if (log) log.innerHTML = netState.chat.map(m => '<div class="net-msg"><b>' + esc(m.name) + ':</b> ' + esc(m.text) + '</div>').join('');
+}
+
+function netLeave() {
+if (netState.channel) { try { netState.channel.postMessage({ type: 'leave', id: netState.id }); netState.channel.close(); } catch (err) { /* noop */ } }
+if (netState.timer) { clearInterval(netState.timer); netState.timer = null; }
+netState.channel = null;
+netState.room = '';
+netState.players.clear();
+netState.chat = [];
+if (el.networkState) el.networkState.textContent = '•';
+netRenderUI();
+}
+
+function netHandle(msg) {
+if (!msg || !msg.id || msg.id === netState.id) return;
+if (msg.type === 'hello') {
+netState.players.set(msg.id, { id: msg.id, name: msg.name || 'Игрок' });
+if (netState.channel) { try { netState.channel.postMessage({ type: 'here', id: netState.id, name: netState.name }); } catch (err) { /* noop */ } }
+netRenderUI();
+} else if (msg.type === 'here') {
+netState.players.set(msg.id, { id: msg.id, name: msg.name || 'Игрок' });
+netRenderUI();
+} else if (msg.type === 'leave') {
+netState.players.delete(msg.id);
+netRenderUI();
+} else if (msg.type === 'chat') {
+netState.chat.push({ name: msg.name || 'Игрок', text: String(msg.text || '').slice(0, 200) });
+if (netState.chat.length > 60) netState.chat.shift();
+netRenderUI();
+}
+}
+
+function netEnterRoom(code, name) {
+netLeave();
+code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+if (!code) return false;
+netState.room = code;
+netState.name = (String(name || '').trim().slice(0, 20)) || 'Игрок';
+netState.players.set(netState.id, { id: netState.id, name: netState.name });
+if (typeof BroadcastChannel === 'function') {
+try {
+netState.channel = new BroadcastChannel('nachalo-net-' + code);
+netState.channel.onmessage = ev => netHandle(ev.data);
+netState.channel.postMessage({ type: 'hello', id: netState.id, name: netState.name });
+netState.timer = setInterval(() => { try { netState.channel && netState.channel.postMessage({ type: 'hello', id: netState.id, name: netState.name }); } catch (err) { /* noop */ } }, 2000);
+} catch (err) { netState.channel = null; }
+}
+if (el.networkState) el.networkState.textContent = code;
+netRenderUI();
+return true;
+}
+
+function openNetworkModal() {
+const html = '<div class="modal-head"><div><div class="eyebrow">Сеть</div><h2 id="modalTitle">Сетевая игра</h2><p>Локальная комната по коду: откройте игру во втором окне/вкладке, создайте комнату или войдите по коду — игроки увидят друг друга и смогут общаться в чате.</p></div><button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">×</button></div>'
++ '<div class="rocket-panel net-panel">'
++ '<div class="form-field"><label for="netName">Ваше имя</label><input id="netName" class="text-input" type="text" maxlength="20" value="' + esc(netState.name || 'Пилот') + '"></div>'
++ '<div class="net-row"><div class="form-field"><label for="netRoom">Код комнаты</label><input id="netRoom" class="text-input" type="text" maxlength="8" placeholder="Например A1B2C3" value="' + esc(netState.room) + '"></div>'
++ '<div class="net-buttons"><button class="btn primary" id="netCreateBtn" type="button">Создать комнату</button><button class="btn ghost" id="netJoinBtn" type="button">Присоединиться</button><button class="btn ghost" id="netLeaveBtn" type="button">Выйти</button></div></div>'
++ '<div id="netStatus" class="upd-status"></div>'
++ '<div id="netPlayers" class="net-players"></div>'
++ '<div id="netChatLog" class="net-chat"></div>'
++ '<div class="net-chat-row"><input id="netChatInput" class="text-input" type="text" maxlength="200" placeholder="Сообщение…"><button class="btn primary" id="netSendBtn" type="button">Отправить</button></div>'
++ '<div class="modal-actions"><button class="btn ghost" type="button" data-modal-close>Закрыть</button></div></div>';
+openModal(html, {
+labelledBy: 'modalTitle',
+onClose: () => netLeave(),
+setup(card) {
+const nameEl = card.querySelector('#netName');
+const roomEl = card.querySelector('#netRoom');
+const send = () => {
+const input = card.querySelector('#netChatInput');
+const text = input ? String(input.value || '').trim().slice(0, 200) : '';
+if (!text || !netState.room) return;
+const msg = { type: 'chat', id: netState.id, name: netState.name, text };
+netState.chat.push({ name: netState.name, text });
+if (netState.channel) { try { netState.channel.postMessage(msg); } catch (err) { /* noop */ } }
+if (input) input.value = '';
+netRenderUI();
+};
+const createBtn = card.querySelector('#netCreateBtn');
+const joinBtn = card.querySelector('#netJoinBtn');
+const leaveBtn = card.querySelector('#netLeaveBtn');
+const sendBtn = card.querySelector('#netSendBtn');
+const chatInput = card.querySelector('#netChatInput');
+if (createBtn) createBtn.addEventListener('click', () => { if (netEnterRoom(netGenCode(), nameEl && nameEl.value)) { if (roomEl) roomEl.value = netState.room; } });
+if (joinBtn) joinBtn.addEventListener('click', () => { if (!netEnterRoom(roomEl && roomEl.value, nameEl && nameEl.value)) { const st = card.querySelector('#netStatus'); if (st) st.textContent = 'Введите код комнаты.'; } });
+if (leaveBtn) leaveBtn.addEventListener('click', () => netLeave());
+if (sendBtn) sendBtn.addEventListener('click', send);
+if (chatInput) chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+netRenderUI();
+},
+});
+}
+
+async function checkForUpdates() {
+const res = { current: APP_VERSION, latest: '', hasUpdate: false, url: 'https://github.com/' + APP_REPO + '/releases/latest', error: '' };
+try {
+if (typeof fetch !== 'function') throw new Error('fetch недоступен');
+const r = await fetch('https://api.github.com/repos/' + APP_REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+if (!r.ok) throw new Error('HTTP ' + r.status);
+const data = await r.json();
+res.latest = String(data.tag_name || '').replace(/^v/i, '');
+res.url = data.html_url || res.url;
+const cur = APP_VERSION.split('.').map(Number), lat = res.latest.split('.').map(Number);
+for (let i = 0; i < 3; i++) {
+if ((lat[i] || 0) > (cur[i] || 0)) { res.hasUpdate = true; break; }
+if ((lat[i] || 0) < (cur[i] || 0)) break;
+}
+} catch (err) { res.error = String((err && err.message) || err); }
+return res;
+}
+
+function openUpdatesModal() {
+const html = '<div class="modal-head"><div><div class="eyebrow">Обновления</div><h2 id="modalTitle">Проверка обновлений</h2><p>Текущая версия: <b>v' + APP_VERSION + '</b>. Проверка идёт через GitHub Releases.</p></div><button class="x-btn" type="button" data-modal-close aria-label="Закрыть окно">×</button></div>'
++ '<div class="rocket-panel"><div id="updStatus" class="upd-status">Идёт проверка обновлений…</div>'
++ '<div class="modal-actions"><button class="btn primary" id="updCheckBtn" type="button">Проверить обновления</button><button class="btn ghost" type="button" data-modal-close>Закрыть</button></div></div>';
+openModal(html, {
+labelledBy: 'modalTitle',
+setup(card) {
+const btn = card.querySelector('#updCheckBtn');
+const st = card.querySelector('#updStatus');
+async function run() {
+if (btn) btn.disabled = true;
+if (st) st.textContent = 'Проверяем обновления…';
+const res = await checkForUpdates();
+if (btn) btn.disabled = false;
+if (!st) return;
+if (res.error) { st.textContent = 'Не удалось проверить обновления (нет сети или GitHub недоступен): ' + res.error; return; }
+if (res.hasUpdate) st.innerHTML = 'Доступна новая версия <b>v' + esc(res.latest) + '</b> (у вас v' + APP_VERSION + '). <a href="' + esc(res.url) + '" target="_blank" rel="noopener">Открыть страницу релиза</a>';
+else st.textContent = 'У вас последняя версия: v' + APP_VERSION + ' (на GitHub: v' + res.latest + ').';
+}
+if (btn) btn.addEventListener('click', run);
+run();
+},
+});
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -5684,9 +5974,9 @@ if (bld) {
 if (Math.abs(g.player.x - bld.x) < bld.w / 2 + 55) {
 g.autoWalk = null;
 planetInteract();
-} else if (isEnterableEarthBuilding(bld) || bld.kind === 'market') {
+} else if (isEarthInteractiveBuilding(bld)) {
 g.autoWalk = { x: bld.x, kind: bld.kind };
-showPlanetToast(g, bld.kind === 'market' ? 'Иду к лесопилке…' : 'Иду к дому…', 2.6);
+showPlanetToast(g, bld.kind === 'market' ? 'Иду к лесопилке…' : (bld.kind === 'shop' ? 'Иду в магазин…' : (bld.kind === 'work' ? 'Иду на работу…' : 'Иду к дому…')), 2.6);
 }
 return;
 }
@@ -5797,6 +6087,9 @@ add('Тип', g.kindLabel);
 add('Цвет планеты', planetColorRu(g.c2));
 add('Пригодность', Math.round(hab * 100) + '%');
 add('Вода', Math.round((g.waterCover || 0) * 100) + '% поверхности');
+add('Деньги', String(playerProgress.money || 0) + ' \u20bd');
+add('Еда', String(playerProgress.food || 0));
+add('Квартплата', String(playerProgress.rentDue || 0) + ' \u2726');
 add('Видов жизни', String(speciesN));
 add('Население', String(pop));
 add('Деревьев', String(trees));
@@ -5964,15 +6257,17 @@ return true;
 
 function earthBuildings() {
 return [
-{ kind: 'market', label: 'Лесопилка', x: -520, w: 250, h: 150, wall: '#e7d8b8', roof: '#a84a3a' },
 { kind: 'home', label: 'Ваш дом', x: 560, w: 230, h: 175, wall: '#f0e4cc', roof: '#7a3b34' },
-{ kind: 'tower', label: 'Башня', x: -1500, w: 170, h: 270, wall: '#8fa6c4' },
-{ kind: 'tower', label: 'Башня', x: -2050, w: 190, h: 320, wall: '#a9b7d0' },
-{ kind: 'house', label: 'Дом', x: -2600, w: 190, h: 150, wall: '#e8dcc0', roof: '#6b4a30' },
-{ kind: 'tower', label: 'Башня', x: 1300, w: 180, h: 300, wall: '#93aac8' },
-{ kind: 'house', label: 'Дом', x: 1850, w: 200, h: 155, wall: '#efe2c4', roof: '#8a4a36' },
-{ kind: 'tower', label: 'Башня', x: 2400, w: 170, h: 260, wall: '#9cb0cc' },
-{ kind: 'house', label: 'Дом', x: 3100, w: 200, h: 150, wall: '#e6d8ba', roof: '#5e4632' },
+{ kind: 'shop', label: 'Магазин', x: 280, w: 210, h: 155, wall: '#f1dfe0', roof: '#9a3f63' },
+{ kind: 'work', label: 'Работа', x: 0, w: 220, h: 190, wall: '#cfd8ea', roof: '#2f5d9e' },
+{ kind: 'market', label: 'Лесопилка', x: -280, w: 230, h: 150, wall: '#e7d8b8', roof: '#a84a3a' },
+{ kind: 'house', label: 'Дом', x: 860, w: 190, h: 150, wall: '#e8dcc0', roof: '#6b4a30' },
+{ kind: 'house', label: 'Дом', x: 1110, w: 200, h: 155, wall: '#efe2c4', roof: '#8a4a36' },
+{ kind: 'tower', label: 'Башня', x: 1370, w: 180, h: 300, wall: '#93aac8' },
+{ kind: 'tower', label: 'Башня', x: -580, w: 180, h: 290, wall: '#8fa6c4' },
+{ kind: 'house', label: 'Дом', x: -850, w: 190, h: 150, wall: '#e6d8ba', roof: '#5e4632' },
+{ kind: 'tower', label: 'Башня', x: -1120, w: 190, h: 320, wall: '#a9b7d0' },
+{ kind: 'tower', label: 'Башня', x: 1630, w: 190, h: 320, wall: '#a9b7d0' },
 ];
 }
 
@@ -6021,9 +6316,10 @@ g.arrival = opts.arrival ? true : false;
 g._toast = null;
 if (el.planetHudName) el.planetHudName.textContent = 'Земля';
 if (el.planetHudType) el.planetHudType.textContent = 'Планета Земля · поверхность';
-if (el.planetHudSpecies) el.planetHudSpecies.textContent = 'Люди и дома: в любой дом можно войти · E — войти или продать';
+if (el.planetHudSpecies) el.planetHudSpecies.textContent = 'Город: магазин, работа, лесопилка и дома · E — действие';
 if (el.planetWood) el.planetWood.textContent = String(g.wood);
-if (el.planetHint) el.planetHint.textContent = 'WASD / курсор — идти · клик по любому дому или лесопилке — войти или обменять · клик по экрану — посадить дерево · T — телефон · Esc — в космос';
+if (el.planetMoney) el.planetMoney.textContent = String(playerProgress.money || 0);
+if (el.planetHint) el.planetHint.textContent = (TOUCH_CONTROL ? 'Курсор — идти · ' : 'WASD / стрелки — идти · ') + 'клик по дому, магазину или работе — действие · клик по экрану — посадить дерево · T — телефон · Esc — в космос';
 if (el.homeBtn) el.homeBtn.classList.add('hidden');
 refreshRocketUI();
 document.title = 'Земля — НАЧАЛО';
@@ -6051,10 +6347,17 @@ return bundles > 0
 ? 'E — обменять древесину: ' + WOOD_PER_CRYSTAL + ' 🪵 = 1 ✦ (у вас ' + w + ' → +' + bundles + ' ✦)'
 : 'Лесопилка: нужно ' + WOOD_PER_CRYSTAL + ' древесины для обмена (у вас ' + w + ')';
 }
-if (b.kind === 'home') return 'E — войти в дом';
-if (b.kind === 'house') return 'E — войти в дом';
-if (b.kind === 'tower') return 'E — войти в дом';
+if (b.kind === 'shop') return 'E — зайти в магазин';
+if (b.kind === 'work') {
+const left = SALARY_COOLDOWN - (Date.now() - (playerProgress.lastSalaryAt || 0));
+return left > 0 ? 'Работа: зарплата через ' + Math.ceil(left / 1000) + ' с' : 'E — получить зарплату (' + SALARY_AMOUNT + ' \u20bd)';
+}
+if (isEnterableEarthBuilding(b)) return 'E — войти в дом';
 return '';
+}
+
+function isEarthInteractiveBuilding(b) {
+return !!b && (isEnterableEarthBuilding(b) || b.kind === 'market' || b.kind === 'shop' || b.kind === 'work');
 }
 
 function isEnterableEarthBuilding(b) {
@@ -6070,6 +6373,8 @@ const b = nearestEarthBuilding(g);
 if (!b) return false;
 g.autoWalk = null;
 if (b.kind === 'market') return sellWoodAtMarket(g);
+if (b.kind === 'shop') { openShopModal(); return true; }
+if (b.kind === 'work') return collectSalary(g);
 if (isEnterableEarthBuilding(b)) { openApartment(g, false); return true; }
 return false;
 }
@@ -6091,22 +6396,96 @@ refreshPlanetPhone();
 return true;
 }
 
+const APT_OBJECTS = [
+{ id: 'door', x: 93, r: 6, label: () => 'E — выйти на улицу' },
+{ id: 'fridge', x: 80, r: 6, label: () => 'E — поесть (еда: ' + (playerProgress.food || 0) + ')' },
+{ id: 'desk', x: 65, r: 6, label: () => ((playerProgress.rentDue || 0) > 0 ? 'E — оплатить квартплату (' + playerProgress.rentDue + ' \u2726)' : 'Квитанция: квартплата оплачена') },
+{ id: 'bed', x: 47, r: 6, label: () => 'E — отдохнуть на кровати' },
+{ id: 'sofa', x: 25, r: 7, label: () => 'E — посидеть на диване' },
+];
+
+function aptNearestObject(x) {
+let best = null, bd = 99;
+for (const o of APT_OBJECTS) { const d = Math.abs(x - o.x); if (d < o.r && d < bd) { bd = d; best = o; } }
+return best;
+}
+
+function showAptMessage(text) {
+app.aptMsg = { text: String(text), until: Date.now() + 2600 };
+}
+
+function updateApartmentWalk(dt) {
+const ag = app.aptGame;
+if (!ag || !app.planetGame || !app.planetGame.aptOpen) return;
+ag.time += dt;
+const keys = app.planetKeys || (app.planetKeys = new Set());
+let dir = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+if (dir !== 0) { ag.targetX = null; ag.facing = dir; ag.walk += dt * 7; }
+else if (ag.targetX != null) {
+const dx = ag.targetX - ag.x;
+if (Math.abs(dx) < 1.2) ag.targetX = null;
+else { dir = dx > 0 ? 1 : -1; ag.facing = dir; ag.walk += dt * 7; }
+}
+if (dir !== 0) ag.x = clamp(ag.x + dir * 38 * dt, 5, 95);
+if (el.aptPlayer) {
+el.aptPlayer.style.left = ag.x.toFixed(2) + '%';
+el.aptPlayer.style.transform = 'translateX(-50%) scaleX(' + (ag.facing >= 0 ? 1 : -1) + ')';
+el.aptPlayer.classList.toggle('walking', dir !== 0);
+}
+if (el.aptPrompt) {
+let txt = '';
+const obj = aptNearestObject(ag.x);
+if (app.aptMsg && Date.now() < app.aptMsg.until) txt = app.aptMsg.text;
+else if (obj) txt = obj.label();
+if (el.aptPrompt.textContent !== txt) el.aptPrompt.textContent = txt;
+el.aptPrompt.classList.toggle('hidden', !txt);
+}
+}
+
+function apartmentInteract() {
+const ag = app.aptGame;
+if (!ag) return;
+const obj = aptNearestObject(ag.x);
+if (!obj) return;
+if (obj.id === 'door') { closeApartment(); return; }
+if (obj.id === 'desk') {
+const due = Math.max(0, Math.floor(playerProgress.rentDue || 0));
+if (due <= 0) { showAptMessage('Квартплата уже оплачена.'); return; }
+const res = payRent();
+if (res === 'ok') showAptMessage('Квартплата оплачена: -' + due + ' \u2726');
+else showAptMessage('Не хватает кристаллов: нужно ' + due + ' \u2726');
+return;
+}
+if (obj.id === 'fridge') {
+if ((playerProgress.food || 0) > 0) {
+playerProgress.food -= 1;
+savePlayerProgress();
+refreshApartmentStats();
+showAptMessage('Вы поели. Еды осталось: ' + playerProgress.food);
+} else showAptMessage('Холодильник пуст — купите продукты в магазине.');
+return;
+}
+if (obj.id === 'bed') { showAptMessage('Вы отдохнули на кровати. Как хорошо дома!'); return; }
+if (obj.id === 'sofa') { showAptMessage('Вы посидели на диване и посмотрели в окно.'); return; }
+}
+
 function openApartment(g, first) {
 const gg = g || app.planetGame;
 if (!gg) return false;
 gg.aptOpen = true;
 app.apartmentOpen = true;
 if (app.planetKeys) app.planetKeys.clear();
-if (el.aptCrystals) el.aptCrystals.textContent = String(playerProgress.crystals);
-if (el.aptWood) el.aptWood.textContent = String(playerProgress.wood);
+tickRent();
+app.aptGame = { x: 32, targetX: null, facing: 1, walk: 0, time: 0 };
+app.aptMsg = null;
+refreshApartmentStats();
 const nearB = nearestEarthBuilding(gg);
 const aptTitle = first ? 'Ваша квартира' : (nearB && nearB.kind === 'home' ? 'Ваш дом' : 'Дом на Земле');
 if (el.aptTitle) el.aptTitle.textContent = aptTitle;
-if (el.aptText) el.aptText.textContent = first
-? 'Вы дома — вот ваша квартира. За окном шумит земной город, на полке стоят сувениры с далёких планет. Дверь всегда открыта: можно отдохнуть или снова выйти на улицу.'
-: 'Вы вошли в дом. За окном — Земля и её люди, а в кармане — кристаллы и древесина с далёких планет. Выйдете на улицу — дверь за вами закроется.';
+if (el.aptText) el.aptText.textContent = 'Вы дома. Ходите по комнате: A/D, стрелки или клик; E — действие у предмета (дверь — выйти, стол — квартплата кристаллами, холодильник — поесть, кровать и диван — отдохнуть). Деньги зарабатывают на работе в городе, продукты покупают в магазине.';
 if (el.apartment) el.apartment.classList.remove('hidden');
 if (el.planetAction) el.planetAction.classList.add('hidden');
+updateApartmentWalk(0);
 if (el.aptExitBtn) el.aptExitBtn.focus();
 return true;
 }
@@ -6119,6 +6498,9 @@ g._actionPrompt = null;
 if (app.planetKeys) app.planetKeys.clear();
 }
 app.apartmentOpen = false;
+app.aptGame = null;
+app.aptMsg = null;
+if (el.aptPrompt) el.aptPrompt.classList.add('hidden');
 if (el.apartment) el.apartment.classList.add('hidden');
 if (el.aptExitBtn) el.aptExitBtn.blur();
 }
@@ -6155,7 +6537,7 @@ const cw = b.w / cols;
 const doorCol = Math.floor(cols / 2);
 for (let r = 0; r < rows; r++) {
 for (let c = 0; c < cols; c++) {
-if (isEnterableEarthBuilding(b) || b.kind === 'market') {
+if (isEarthInteractiveBuilding(b)) {
 if (r === rows - 1 && c === doorCol) continue;
 }
 const wx = x0 + c * cw + cw * 0.24;
@@ -6167,7 +6549,7 @@ ctx.lineWidth = 2;
 ctx.strokeRect(wx, wy, cw * 0.52, 28);
 }
 }
-if (isEnterableEarthBuilding(b) || b.kind === 'market') {
+if (isEarthInteractiveBuilding(b)) {
 // Дверь
 const dw = 34, dh = 56;
 const dx = sx - dw / 2, dy = gy - dh;
@@ -6730,7 +7112,7 @@ function updatePlanetGame(dt) {
 const g = app.planetGame;
 if (!g) return;
 g.time += dt;
-if (g.aptOpen) return;
+if (g.aptOpen) { updateApartmentWalk(dt); return; }
 if (g.autoWalk && (g.phoneOpen || g.arrival)) g.autoWalk = null;
 const keys = (g.phoneOpen || g.arrival) ? PLANET_PHONE_KEYS : (app.planetKeys || (app.planetKeys = new Set()));
 const p = g.player;
@@ -6765,7 +7147,7 @@ dir = dxa > 0 ? 1 : -1;
 }
 }
 // Управление курсором: человечек идёт к указателю, если клавиши не нажаты.
-if (dir === 0 && !g.phoneOpen && !g.arrival && !g.autoWalk && app.pointer.overCanvas) {
+if (TOUCH_CONTROL && dir === 0 && !g.phoneOpen && !g.arrival && !g.autoWalk && app.pointer.overCanvas) {
 const pointerX = g.camX + app.pointer.x;
 const dpx = pointerX - p.x;
 if (Math.abs(dpx) > 14) dir = dpx > 0 ? 1 : -1;
@@ -7876,6 +8258,9 @@ document.title = `${u.name} — НАЧАЛО`;
 function closeModal() {
 if (!app.modalOpen) return;
 app.modalOpen = false;
+const onClose = app._modalOnClose;
+app._modalOnClose = null;
+if (typeof onClose === 'function') { try { onClose(); } catch (err) { /* noop */ } }
 el.modalRoot.classList.add('hidden');
 el.modalRoot.innerHTML = '';
 const f = app._lastFocus;
@@ -7891,6 +8276,7 @@ if (app.modalOpen) closeModal();
 const prevFocus = document.activeElement;
 app._lastFocus = prevFocus && typeof prevFocus.focus === 'function' ? prevFocus : null;
 app.modalOpen = true;
+app._modalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
 app.hoverBodyId = null;
 app.spawnDrag = null;
 
@@ -8190,6 +8576,15 @@ updateRocketGame,
 ROCKET_PARTS,
 progress() { return playerProgress; },
 addCrystals,
+addMoney,
+buyShopItem,
+payRent,
+tickRent,
+openShopModal,
+openNetworkModal,
+openUpdatesModal,
+checkForUpdates,
+APP_VERSION,
 buyRocketPart,
 rocketStats,
 plantTree() { return app.planetGame ? plantPlanetTree(app.planetGame) : false; },
@@ -8893,6 +9288,11 @@ first.focus();
 }
 
 function onKeyDown(e) {
+if (app.modalOpen) {
+if (e.key === 'Tab') { trapFocus(e); return; }
+if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+return;
+}
 if (app.homeCutscene) {
 if (e.code === 'Space' || e.code === 'Enter' || e.key === 'Escape') {
 e.preventDefault();
@@ -8901,9 +9301,12 @@ finishHomeCutscene();
 return;
 }
 if (app.apartmentOpen) {
-if (e.key === 'Escape') {
+if (e.key === 'Escape') { e.preventDefault(); closeApartment(); return; }
+if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); apartmentInteract(); return; }
+if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') {
 e.preventDefault();
-closeApartment();
+if (!app.planetKeys) app.planetKeys = new Set();
+app.planetKeys.add(e.code);
 }
 return;
 }
@@ -9088,6 +9491,22 @@ saveLibrary();
 if (el.exitPlanetBtn) el.exitPlanetBtn.addEventListener('click', () => exitPlanetGame());
 if (el.homeBtn) el.homeBtn.addEventListener('click', () => startHomeCutscene());
 if (el.aptExitBtn) el.aptExitBtn.addEventListener('click', () => closeApartment());
+if (el.aptPayRentBtn) el.aptPayRentBtn.addEventListener('click', () => {
+const due = Math.max(0, Math.floor(playerProgress.rentDue || 0));
+if (due <= 0) { showAptMessage('Квартплата уже оплачена.'); return; }
+const res = payRent();
+if (res === 'ok') showAptMessage('Квартплата оплачена: -' + due + ' \u2726');
+else showAptMessage('Не хватает кристаллов: нужно ' + due + ' \u2726');
+});
+if (el.aptScene) el.aptScene.addEventListener('pointerdown', e => {
+if (!app.apartmentOpen || !app.aptGame || !TOUCH_CONTROL) return;
+if (e.target && e.target.closest && e.target.closest('button')) return;
+const rect = el.aptScene.getBoundingClientRect();
+if (!rect.width) return;
+app.aptGame.targetX = clamp(((e.clientX - rect.left) / rect.width) * 100, 5, 95);
+});
+if (el.networkBtnMenu) el.networkBtnMenu.addEventListener('click', () => openNetworkModal());
+if (el.updatesBtnMenu) el.updatesBtnMenu.addEventListener('click', () => openUpdatesModal());
 if (el.homeCut) el.homeCut.addEventListener('click', () => finishHomeCutscene());
 if (el.exitRocketBtn) el.exitRocketBtn.addEventListener('click', () => exitRocketGame());
 if (el.liftOffBtn) el.liftOffBtn.addEventListener('click', () => launchRocketFromPlanet());
@@ -9238,6 +9657,7 @@ function loop(ts) {
 const now = ts / 1000;
 const dt = app._lastFrameAt ? clamp(now - app._lastFrameAt, 0.001, 0.085) : 0.016;
 app._lastFrameAt = now;
+tickRent();
 
 if (app.homeCutscene) {
 updateHomeCutscene(dt);

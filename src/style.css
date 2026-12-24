@@ -2633,3 +2633,33 @@ textarea:focus-visible {
     text-overflow: ellipsis;
   }
 }
+
+
+/* ── Ходьба по квартире, сеть, обновления ── */
+.apt-door { position:absolute; right:5%; bottom:20%; width:8%; height:38%; background:linear-gradient(90deg,#6b4a30,#8a5a3a); border-radius:6px 6px 0 0; box-shadow:0 8px 18px rgba(0,0,0,.3); }
+.apt-door-knob { position:absolute; right:14%; top:50%; width:7px; height:7px; border-radius:50%; background:#e0c07a; }
+.apt-desk { position:absolute; left:60%; bottom:20%; width:11%; height:9%; background:#7b5433; border-radius:4px; box-shadow:0 8px 16px rgba(0,0,0,.3); }
+.apt-bill { position:absolute; left:20%; top:-16px; width:60%; height:20px; background:#f4f0e0; border-radius:2px; box-shadow:0 2px 5px rgba(0,0,0,.25); }
+.apt-fridge { position:absolute; left:77%; bottom:20%; width:6%; height:24%; min-width:48px; background:linear-gradient(180deg,#e9eef5,#c6d0dd); border-radius:8px; border:2px solid #9aa7b8; }
+.apt-fridge-dot { position:absolute; right:16%; top:46%; width:6px; height:26px; border-radius:3px; background:#71809a; }
+.apt-bed { position:absolute; left:38%; bottom:20%; width:18%; height:12%; background:linear-gradient(180deg,#6d84b8,#49608f); border-radius:10px 10px 4px 4px; box-shadow:0 8px 18px rgba(0,0,0,.3); }
+.apt-pillow { position:absolute; left:10%; top:10%; width:34%; height:48%; background:#f7f2e6; border-radius:8px; }
+.apt-carpet { position:absolute; left:6%; right:6%; bottom:6%; height:12%; background:radial-gradient(ellipse at center, rgba(255,210,150,.35), rgba(120,60,40,.2)); border-radius:50%; pointer-events:none; }
+.apt-player { position:absolute; left:32%; bottom:24%; width:34px; height:92px; transform:translateX(-50%); transform-origin:50% 100%; pointer-events:none; z-index:6; }
+.apt-p-head { position:absolute; left:50%; top:0; width:20px; height:20px; margin-left:-10px; border-radius:50%; background:#f0c9a0; border:2px solid rgba(0,0,0,.15); }
+.apt-p-body { position:absolute; left:50%; top:20px; width:24px; height:44px; margin-left:-12px; border-radius:8px 8px 4px 4px; background:linear-gradient(180deg,#3d6dc6,#22427f); }
+.apt-p-legs { position:absolute; left:50%; top:62px; width:18px; height:30px; margin-left:-9px; background:linear-gradient(90deg,#22314f 0 42%, transparent 42% 58%, #22314f 58% 100%); border-radius:4px; }
+.apt-player.walking .apt-p-legs { animation:apt-walk .32s steps(2, end) infinite; }
+@keyframes apt-walk { 0% { transform: skewX(-8deg); } 100% { transform: skewX(8deg); } }
+.apt-prompt { position:absolute; left:50%; bottom:14%; transform:translateX(-50%); padding:8px 16px; border-radius:999px; background:rgba(8,12,26,.86); border:1px solid rgba(255,255,255,.18); color:#ffe9b0; font-size:13px; white-space:nowrap; z-index:7; pointer-events:none; }
+.apt-actions { display:flex; gap:10px; flex-wrap:wrap; }
+.upd-status { padding:14px 16px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); font-size:13.5px; line-height:1.5; color:var(--soft); }
+.upd-status a { color:var(--cyan); }
+.net-row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+.net-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+.net-players { display:flex; gap:8px; flex-wrap:wrap; }
+.net-player { padding:6px 12px; border-radius:999px; background:rgba(116,230,255,.1); border:1px solid rgba(116,230,255,.25); font-size:12.5px; }
+.net-player.muted { color:var(--soft); }
+.net-chat { max-height:160px; overflow:auto; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04); font-size:13px; }
+.net-msg { margin-bottom:4px; }
+.net-chat-row { display:flex; gap:8px; }

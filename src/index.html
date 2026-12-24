@@ -40,6 +40,14 @@
         <span class="lib-label">Ракета</span>
         <span id="menuCrystalCount" class="lib-count">0</span>
       </button>
+      <button id="networkBtnMenu" class="library-open" type="button">
+        <span class="lib-label">Сетевая игра</span>
+        <span id="networkState" class="lib-count">•</span>
+      </button>
+      <button id="updatesBtnMenu" class="library-open" type="button">
+        <span class="lib-label">Обновления</span>
+        <span id="appVersionBadge" class="lib-count">v2.3.0</span>
+      </button>
     </div>
 
     <div class="menu-hint info-card" aria-hidden="true">
@@ -153,6 +161,7 @@
       </div>
       <div class="planet-hud-stats">
         <span>Кристаллы: <b id="planetScore">0</b></span>
+        <span>Деньги: <b id="planetMoney">0</b> ₽</span>
         <span>Древесина: <b id="planetWood">0</b></span>
         <span title="Саженцы для посадки: каждое срубленное дерево даёт два саженца">Саженцы: <b id="planetSaplings">0</b></span>
         <span id="planetDist">0 м</span>
@@ -224,20 +233,30 @@
       <div class="apt-fridge"><span class="apt-fridge-dot"></span></div>
       <div class="apt-carpet"></div>
       <div class="apt-bed"><span class="apt-pillow"></span></div>
+      <div class="apt-desk"><span class="apt-bill"></span></div>
+      <div class="apt-door"><span class="apt-door-knob"></span></div>
       <div class="apt-family">
         <span class="apt-man"></span>
         <span class="apt-woman"></span>
       </div>
+      <div id="aptPlayer" class="apt-player" aria-hidden="true"><span class="apt-p-head"></span><span class="apt-p-body"></span><span class="apt-p-legs"></span></div>
+      <div id="aptPrompt" class="apt-prompt hidden" aria-live="polite"></div>
     </div>
     <div class="apartment-info glass">
       <div class="eyebrow">Дом</div>
       <h2 id="aptTitle">Квартира</h2>
-      <p id="aptText">Ты дома. За окном — Млечный путь, а в кармане — кристаллы и древесина с далёких планет.</p>
+      <p id="aptText">Вы дома. Ходите по комнате: A/D, стрелки или клик по комнате; E — действие у предмета.</p>
       <div class="apt-stats">
         <span>Кристаллы: <b id="aptCrystals">0</b></span>
+        <span>Деньги: <b id="aptMoney">0</b> ₽</span>
         <span>Древесина: <b id="aptWood">0</b></span>
+        <span>Еда: <b id="aptFood">0</b></span>
+        <span>Квартплата: <b id="aptRent">0</b> ✦</span>
       </div>
-      <button id="aptExitBtn" class="btn primary" type="button">Выйти на улицу</button>
+      <div class="apt-actions">
+        <button id="aptPayRentBtn" class="btn ghost" type="button">Оплатить квартплату</button>
+        <button id="aptExitBtn" class="btn primary" type="button">Выйти на улицу</button>
+      </div>
     </div>
   </div>
 

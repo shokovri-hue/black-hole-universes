@@ -6,16 +6,16 @@
 
 Готовые файлы для Windows x64:
 
-- **[Портативный EXE](https://github.com/shokovri-hue/black-hole-universes/releases/download/v2.2.2/Nachalo-2.2.2-portable.exe)** — один файл, ничего устанавливать не нужно (около 80 МБ).
-- **[Установщик EXE](https://github.com/shokovri-hue/black-hole-universes/releases/download/v2.2.2/Nachalo-2.2.2-setup.exe)** — создаёт ярлык «Начало» на рабочем столе и в меню «Пуск» (около 87 МБ).
-- **[Android APK](https://github.com/shokovri-hue/black-hole-universes/releases/download/v2.2.2/Nachalo-2.2.2-android.apk)** — приложение для Android (WebView-обёртка, около 4 МБ, без подписи: разрешите установку из неизвестных источников).
-- Страница релиза: [github.com/shokovri-hue/black-hole-universes/releases/tag/v2.2.2](https://github.com/shokovri-hue/black-hole-universes/releases/tag/v2.2.2)
+- **[Портативный EXE](https://github.com/shokovri-hue/black-hole-universes/releases/download/v2.3.0/Nachalo-2.3.0-portable.exe)** — один файл, ничего устанавливать не нужно (около 80 МБ).
+- **[Установщик EXE](https://github.com/shokovri-hue/black-hole-universes/releases/download/v2.3.0/Nachalo-2.3.0-setup.exe)** — создаёт ярлык «Начало» на рабочем столе и в меню «Пуск» (около 87 МБ).
+- **[Android APK](https://github.com/shokovri-hue/black-hole-universes/releases/download/v2.3.0/Nachalo-2.3.0-android.apk)** — приложение для Android (WebView-обёртка, около 4 МБ, без подписи: разрешите установку из неизвестных источников).
+- Страница релиза: [github.com/shokovri-hue/black-hole-universes/releases/tag/v2.3.0](https://github.com/shokovri-hue/black-hole-universes/releases/tag/v2.3.0)
 
 Локальные копии после сборки лежат в папке `release/`:
 
-- `release\Nachalo-2.2.2-portable.exe`
-- `release\Nachalo-2.2.2-setup.exe`
-- `release\Nachalo-2.2.2-android.apk`
+- `release\Nachalo-2.3.0-portable.exe`
+- `release\Nachalo-2.3.0-setup.exe`
+- `release\Nachalo-2.3.0-android.apk`
 
 Запускатель без Electron: `Запустить игру.cmd` — откроет `index.html` в отдельном окне Chrome или Edge, иначе в браузере по умолчанию. Интернет для игры не нужен.
 
@@ -118,8 +118,8 @@ npm run dist
 
 Результат появится в `dist-desktop/`:
 
-- `Nachalo-2.2.2-portable.exe` — портативная сборка;
-- `Nachalo-2.2.2-setup.exe` — установщик NSIS (русский язык, ярлык «Начало»).
+- `Nachalo-2.3.0-portable.exe` — портативная сборка;
+- `Nachalo-2.3.0-setup.exe` — установщик NSIS (русский язык, ярлык «Начало»).
 
 Проверено: `Nachalo.exe` из `win-unpacked`, портативный EXE, установленная копия и удаление через штатный деинсталлятор; сценарий внутри приложения выполняется без ошибок консоли.
 
@@ -128,7 +128,7 @@ npm run dist
 APK собирается в GitHub Actions (`.github/workflows/build-android.yml`): Capacitor упаковывает собранный `index.html` в WebView-приложение `com.shokovri.nachalo`, затем `./gradlew assembleDebug`. Запуск вручную:
 
 ```text
-Actions → Android build → Run workflow (указать тег релиза, например v2.2.2)
+Actions → Android build → Run workflow (указать тег релиза, например v2.3.0)
 ```
 
 Итог: `Nachalo-<версия>-android.apk` в релизе и как артефакт `Nachalo-android`. Сборка отладочная, без подписи релизным ключом.

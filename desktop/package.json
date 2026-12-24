@@ -1,7 +1,7 @@
 {
   "name": "nachalo",
   "productName": "Начало",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "description": "Начало — симулятор вселенных",
   "main": "main.cjs",
   "private": true,

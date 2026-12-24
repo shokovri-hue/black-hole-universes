@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Тег релиза для загрузки APK (например v1.3.0)"
+        description: "Тег релиза для загрузки APK (например v2.3.0)"
         required: false
-        default: "v1.3.0"
+        default: "v2.3.0"
 
 permissions:
   contents: write
@@ -34,6 +34,11 @@ jobs:
 
       - name: Prepare Capacitor project
         run: |
+          TAG="${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}"
+          VER="${TAG#v}"
+          IFS='.' read -r MA MI PA <<< "$VER"
+          VC=$((MA * 10000 + MI * 100 + PA))
+          export TAG VER VC
           npm init -y
           npm install @capacitor/core@6.2.1 @capacitor/cli@6.2.1 @capacitor/android@6.2.1
           mkdir -p www
@@ -41,13 +46,25 @@ jobs:
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.shokovri.nachalo",
-            "appName": "НАЧАЛО",
+            "appName": "Начало",
             "webDir": "www",
             "android": { "allowMixedContent": true }
           }
           EOF
           npx cap add android
           chmod +x android/gradlew
+          node - <<'EOF'
+          const fs = require('fs');
+          const p = 'android/app/build.gradle';
+          let s = fs.readFileSync(p, 'utf8');
+          s = s.replace(/versionCode\s+\d+/, 'versionCode ' + process.env.VC);
+          s = s.replace(/versionName\s+"[^"]*"/, 'versionName "' + process.env.VER + '"');
+          if (!s.includes('android-signing/nachalo.p12')) {
+            s = s.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        debug {\n            storeFile file("../../android-signing/nachalo.p12")\n            storePassword "nachalo"\n            keyAlias "nachalo"\n            keyPassword "nachalo"\n            storeType "PKCS12"\n        }\n    }\n');
+          }
+          fs.writeFileSync(p, s);
+          console.log('patched build.gradle versionCode=' + process.env.VC + ' versionName=' + process.env.VER);
+          EOF
 
       - name: Build debug APK
         run: |
