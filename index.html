@@ -2672,6 +2672,21 @@ textarea:focus-visible {
 .net-chat { max-height:160px; overflow:auto; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04); font-size:13px; }
 .net-msg { margin-bottom:4px; }
 .net-chat-row { display:flex; gap:8px; }
+
+
+/* Поля ввода всегда редактируемые: глобальный user-select: none не должен мешать вводу текста (особенно в Android WebView) */
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+input,
+textarea {
+  caret-color: var(--ink);
+}
 </style>
 </head>
 <body>
@@ -2711,7 +2726,7 @@ textarea:focus-visible {
       </button>
       <button id="updatesBtnMenu" class="library-open" type="button">
         <span class="lib-label">Обновления</span>
-        <span id="appVersionBadge" class="lib-count">v2.3.0</span>
+        <span id="appVersionBadge" class="lib-count">v2.3.1</span>
       </button>
     </div>
 
@@ -3219,7 +3234,7 @@ _lastUiSyncAt: 0,
 };
 
 const STORAGE_KEY = 'gigatool-black-hole-universes-v1';
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const APP_REPO = 'shokovri-hue/black-hole-universes';
 const SALARY_AMOUNT = 100;
 const SALARY_COOLDOWN = 20000;

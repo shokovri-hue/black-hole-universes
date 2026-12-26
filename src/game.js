@@ -292,7 +292,7 @@ _lastUiSyncAt: 0,
 };
 
 const STORAGE_KEY = 'gigatool-black-hole-universes-v1';
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const APP_REPO = 'shokovri-hue/black-hole-universes';
 const SALARY_AMOUNT = 100;
 const SALARY_COOLDOWN = 20000;
